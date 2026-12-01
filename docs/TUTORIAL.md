@@ -21,7 +21,7 @@ Di dalam aplikasi, daftar isi dan isi panduan **otomatis disesuaikan dengan akse
 ## Memulai
 
 ### Login
-1. Buka alamat aplikasi, lalu isi **Email atau NIK** dan **Password**.
+1. Buka alamat aplikasi, lalu isi **Email atau NIK** dan **Password**. Tombol **ikon mata** di ujung kanan kolom Password menampilkan teks yang diketik; klik lagi untuk menyembunyikannya. Pastikan tidak ada orang lain yang melihat layar. Tombol yang sama ada di popup **Login** saat Anda sedang masuk sebagai tamu. Password otomatis disembunyikan lagi saat dikirim atau popup ditutup.
 2. Klik **Log in**.
 
 **Membuka link dari email** (misalnya notifikasi task): jika Anda belum login, aplikasi menampilkan halaman login lalu, setelah login berhasil, langsung membuka halaman yang dituju. Jika ini login pertama dan Anda diminta mengganti password, setelah password diganti Anda juga langsung diarahkan ke halaman tersebut. Hal yang sama berlaku bila Anda sedang masuk sebagai tamu dan membuka halaman yang memerlukan akun.
@@ -549,6 +549,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-01 | Halaman Login dan popup Login pada Guest Viewer: tombol ikon mata untuk menampilkan / menyembunyikan password. |
 | 2026-11-30 | Search & filters menyatu dengan Gallery Employees dalam satu bidang kaca; tombol **Back** diseragamkan di kiri atas semua halaman LOTOTO. |
 | 2026-11-30 | **LOTOTO History** (riwayat aktivitas dengan filter tanggal, pencarian, dan detail), **Export** Organization Chart ke PNG, JPG, PDF, SVG, dan Word, serta panel Search & Filters dan Gallery Employees dengan gaya kaca yang sama. |
 | 2026-11-30 | Penyempurnaan Liquid Glass: kaca lebih bening, Dashboard dirapikan, panel **Search & filters** di Gallery Employees, **Fit to screen / zoom / geser** pada Organization Chart, perbaikan kotak putih di QR Codes, serta efek hover pada sidebar, top bar, dan slot LOTOTO. |

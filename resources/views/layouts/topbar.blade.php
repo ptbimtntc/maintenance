@@ -63,7 +63,7 @@
 
                         <div class="mt-4">
                             <x-input-label for="modal_login_password" :value="__('Password')" />
-                            <x-text-input id="modal_login_password" class="mt-1 block w-full" type="password" name="password" required autocomplete="current-password" />
+                            <x-password-input id="modal_login_password" name="password" required autocomplete="current-password" />
                         </div>
 
                         <p x-show="error" x-text="error" class="mt-2 text-sm text-danger-600" style="display: none;"></p>
