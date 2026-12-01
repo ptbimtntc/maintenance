@@ -184,7 +184,7 @@ $maxSkillGap = collect($topSkillGaps)->max('count') ?: 1;
         {{-- KPIs, grouped so the eye can scan "who we have / what needs
              attention" separately from "what we are delivering". --}}
         <section aria-labelledby="kpi-workforce" class="space-y-3">
-            <h2 data-reveal id="kpi-workforce" class="text-xs font-semibold uppercase tracking-wide text-neutral-500">Workforce &amp; Competency</h2>
+            <h2 data-reveal id="kpi-workforce" class="dash-heading text-xs font-semibold uppercase tracking-wide text-neutral-500">Workforce &amp; Competency</h2>
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <x-dashboard-stat
                     label="Total Employees"
@@ -222,7 +222,7 @@ $maxSkillGap = collect($topSkillGaps)->max('count') ?: 1;
         </section>
 
         <section aria-labelledby="kpi-training" class="space-y-3">
-            <h2 data-reveal id="kpi-training" class="text-xs font-semibold uppercase tracking-wide text-neutral-500">Training &amp; Development</h2>
+            <h2 data-reveal id="kpi-training" class="dash-heading text-xs font-semibold uppercase tracking-wide text-neutral-500">Training &amp; Development</h2>
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <x-dashboard-stat
                     label="Training Hours ({{ $filters['year'] }})"
@@ -456,22 +456,22 @@ $maxSkillGap = collect($topSkillGaps)->max('count') ?: 1;
             </x-slot>
 
             <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div class="rounded-md border border-warning-100 bg-warning-50 p-3">
+                <div class="dash-insight rounded-md border border-warning-100 bg-warning-50 p-3">
                     <p data-countup class="text-xl font-bold tabular-nums text-warning-700">{{ $insights['employees_needing_development'] }}</p>
                     <p class="text-xs text-warning-800">employees need development</p>
                     <p class="text-[10px] text-warning-600">{{ $insights['employees_needing_development_pct'] }}% of total workforce</p>
                 </div>
-                <div class="rounded-md border border-danger-100 bg-danger-50 p-3">
+                <div class="dash-insight rounded-md border border-danger-100 bg-danger-50 p-3">
                     <p data-countup class="text-xl font-bold tabular-nums text-danger-700">{{ $insights['certificates_needing_renewal'] }}</p>
                     <p class="text-xs text-danger-800">certificates need renewal</p>
                     <p class="text-[10px] text-danger-600">{{ $insights['certificates_needing_renewal_pct'] }}% of total certificates</p>
                 </div>
-                <div class="rounded-md border border-neutral-200 bg-neutral-50 p-3">
+                <div class="dash-insight rounded-md border border-neutral-200 bg-neutral-50 p-3">
                     <p data-countup class="text-xl font-bold tabular-nums text-neutral-700">{{ $insights['assessments_incomplete'] }}</p>
                     <p class="text-xs text-neutral-800">assessments incomplete</p>
                     <p class="text-[10px] text-neutral-500">{{ $insights['assessments_incomplete_pct'] }}% of total employees</p>
                 </div>
-                <div class="rounded-md border border-brand-100 bg-brand-50 p-3">
+                <div class="dash-insight rounded-md border border-brand-100 bg-brand-50 p-3">
                     <p data-countup class="text-xl font-bold tabular-nums text-brand-700">{{ $insights['critical_skill_gaps'] }}</p>
                     <p class="text-xs text-brand-800">critical skill gaps</p>
                     <p class="text-[10px] text-brand-600">skills with 3+ employees below requirement</p>

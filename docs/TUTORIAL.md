@@ -81,6 +81,7 @@ Karyawan baru bisa menerima **link onboarding** (biasanya lewat QR) dari HR. Buk
 - **Tabel daftar** — baris di bawah kursor disorot dengan garis oranye di kiri. Bila tabel lebih lebar dari layar (misalnya di ponsel), bayangan tipis di tepi kiri/kanan menandakan masih ada kolom yang bisa digeser. Saat isi tabel di-scroll, judul kolom tetap terlihat di atas.
 - **Form** — kolom yang sedang diisi diberi garis dan pendar biru muda (cyan). Bila ada isian yang salah setelah menekan simpan, kolom tersebut berwarna merah dengan pesan penjelasan tepat di bawahnya.
 - **Tampilan Liquid Glass** — seluruh halaman memakai gaya kaca transparan yang sama: latar bercahaya oranye–cyan, sidebar kaca gelap, serta kartu, tabel, tombol, menu dropdown, dan jendela dialog bergaya kaca. Board LOTOTO diberi bingkai kaca; warna, susunan, dan isi slot di dalamnya tidak berubah.
+- **Efek saat kursor diarahkan** (komputer dengan mouse) — menu sidebar dan ikonnya sedikit membesar dengan kilau kaca, tombol di top bar ikut membesar dan berpendar, dan menu terasa tertekan saat diklik. Efek ini tidak memindahkan menu lain. Di layar sentuh efek hover tidak dipakai.
 - **Perpindahan halaman** — saat membuka menu lain, sidebar dan top bar tetap diam dan hanya isi halaman yang berganti dengan animasi singkat. Jika halaman butuh waktu untuk dimuat, muncul **garis progres berwarna** tipis di paling atas layar. Animasi hanya ada di Chrome/Edge/Safari versi baru dan mati otomatis bila *reduce motion* aktif di perangkat; di browser lain halaman berpindah seperti biasa.
 
 ### Notifikasi
@@ -116,6 +117,7 @@ Administrator juga dapat **menyembunyikan menu tertentu** dari pengguna tertentu
 
 Halaman pertama setelah login. Di bagian atas ada sapaan sesuai waktu (mis. *Good morning, Ade*), tanggal hari ini, dan filter. Menampilkan:
 - **Kartu statistik** berisi angka nyata dari database (karyawan, organisasi, skill/kompetensi, training, sertifikat), beberapa dengan grafik kecil (misalnya karyawan Aktif vs Tidak Aktif, status gap kompetensi, distribusi status sertifikat).
+- Filter **Year, Business Unit, Employment Type, Employment Source** berjajar selebar header di layar besar. Setiap kartu statistik diberi warna sesuai jenis datanya, dan sedikit terangkat dengan kilau saat kursor diarahkan.
 - **Animasi saat di-scroll** — kartu dan grafik muncul bertahap, angka menghitung naik, dan bar memanjang saat bagian itu terlihat di layar. Ini hanya efek tampilan; datanya sama. Jika animasi dimatikan di pengaturan perangkat (*Reduce motion* / *Show animations: off*), dashboard tampil langsung tanpa animasi.
 - **Klik kartu** untuk langsung membuka modul terkait. Kartu hanya bisa diklik jika Anda berhak membuka modul tersebut.
 - **News** — pengumuman dari Maintenance. Klik berita di carousel untuk membaca lengkap. Halaman berita menampilkan judul di atas gambar, tanggal, penulis, dan perkiraan waktu baca (*min read*). Garis berwarna di atas artikel menunjukkan seberapa jauh Anda sudah membaca. Di bawahnya ada **More news** berisi hingga 3 berita lain yang bisa Anda lihat. Pengumuman yang mensyaratkan konfirmasi harus Anda **konfirmasi sudah dibaca** (lihat bagian News).
@@ -184,7 +186,10 @@ Catatan komunikasi antar-shift (serah terima).
   - Tombol **Certificate QR** di bawah header membuka QR verifikasi sertifikat (beserta link dan **Copy Link**) dalam jendela melayang.
   - Tombol **Onboarding** (khusus yang boleh mengedit karyawan) membuka QR/link onboarding dalam jendela melayang; titik hijau berarti link masih aktif. Setelah **Generate** link baru, jendela ini langsung terbuka dengan QR yang baru.
   - Bagian profil (Overview, Job Description, Skills & Competencies, dst.) dipilih lewat tombol tab di atas isi profil.
-- Filter: Business Unit, Department, Employment Type, Employment Source, Employment Status (default **Active**), Supervisor, dan Shift. Beberapa filter bisa dipilih lebih dari satu nilai.
+- Filter: Business Unit, Employment Type, Employment Source, Employment Status (default **Active**), Supervisor, dan Shift. Beberapa filter bisa dipilih lebih dari satu nilai. Tekan **Enter** di kotak cari atau tombol **Filter** untuk menerapkan; **Reset** mengembalikan ke awal.
+  - **Gallery:** kotak cari dan semua filter (**Search & filters**) menyatu dengan gallery dalam satu bidang kaca. Di layar lebar (mulai 1280 px) filter berada di sisi **kiri**, dipisahkan garis tipis, dan tetap terlihat saat gallery di-scroll; angka di pojok panel menunjukkan jumlah filter aktif. Daftar pilihan filter terbuka di dalam panel.
+  - **Gallery di tablet / ponsel / layar lebih sempit:** panel berada di atas gallery. Kotak cari tetap menempel di atas saat di-scroll; tombol **Filters** membuka atau melipat pilihan filter.
+  - **Table:** filter tetap di atas tabel, dibuka lewat tombol **Filters**.
 
 <!-- only:edit:employees -->
 **Menambah karyawan**
@@ -217,6 +222,13 @@ Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat 
 - Mencari nama/NIK menampilkan karyawan yang cocok sebagai galeri; **Clear search** untuk kembali.
 
 **Chart** — bagan pohon lengkap:
+- **Export** (tombol oranye di pojok kanan atas bagan) mengunduh bagan dalam format **PNG**, **JPG**, **PDF** (satu halaman seukuran bagan), **SVG** (vektor), atau **Word (.docx)** (gambar bagan di halaman pertama, lalu daftar hierarki bernomor berisi nama, NIK, jabatan, foto bila ada, dan nama atasan).
+  - Isinya **sesuai filter yang sedang aktif** (filter tertulis di bagian atas file) dan hak lihat Anda. Tim yang sedang ditutup ikut dimasukkan; setelah selesai, bagan kembali seperti semula.
+  - File dibuat di perangkat Anda sendiri. Pada bagan yang sangat besar, resolusi PNG/JPG/PDF bisa diturunkan otomatis (ada keterangannya); gunakan SVG untuk hasil paling tajam.
+  - File memuat nama, NIK, jabatan, dan foto karyawan — bagikan hanya kepada yang berhak.
+- Saat dibuka, bagan otomatis **disesuaikan dengan ruang layar yang terlihat**. Tombol di pojok kanan atas bagan: **−** / **+** untuk memperkecil dan memperbesar, **Reset** untuk kembali ke 100%, dan **Fit to screen** untuk menggulir ke bagan lalu menyesuaikannya dengan seluruh tinggi layar.
+- Untuk bergeser, **seret area kosong** dengan mouse, pakai scrollbar, atau geser dengan jari di layar sentuh.
+- Agar teks tidak terlalu kecil, penyesuaian otomatis berhenti di **40%**. Bila bagan masih lebih besar dari layar (misalnya setelah **Expand all**), muncul keterangan di bawah bagan: geser, atau perkecil manual dengan **−**.
 - Tiap kotak menampilkan foto/inisial, NIK, nama, dan Skill Position.
 - **Biru** = Blue Collar, **putih** = White Collar Management.
 - Filter berdasarkan Business Unit, Department, dan Employment Type; legenda menampilkan jumlah tenaga kerja.
@@ -229,6 +241,7 @@ Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat 
 Menampilkan QR verifikasi sertifikat untuk tiap karyawan (cocok untuk badge).
 - **Download PNG** atau **Print This Page**.
 - QR membuka halaman publik verifikasi sertifikat karyawan tersebut (tanpa login).
+- Keterangan, kotak cari, tombol, dan Base URL berada dalam satu panel kaca. Di layar komputer yang cukup tinggi, panel ini tetap menempel di atas saat daftar QR di-scroll.
 - **Base URL** yang dipakai di QR hanya bisa diubah Administrator.
 <!-- /only -->
 
@@ -380,6 +393,18 @@ Rencana pengembangan per karyawan: tujuan, gap kompetensi terkait, level saat in
 Pada semua kartu Technician, Supervisor, Spare, dan Tools yang berstatus **IN**, ikon lokasi berukuran 11 px dan teks lokasinya memakai ukuran serta perataan yang seragam.
 Gunakan **Safety → LOTOTO** untuk membuka board. Pilih board aktif melalui daftar di bagian atas. Board menampilkan posisi **Technician**, **Supervisor**, **Spare**, dan **Other / Tools**, beserta status IN/OUT dan aktivitas yang terkait. Setiap pengguna yang membuka board melihat isi board yang sama seperti tampilan tamu (semua gembok karyawan Business Unit tersebut); tombol pengelolaan tetap mengikuti hak akses. Nomor LOTOTO karyawan pada gembok ditandai dengan latar merah. Nomor urut slot (01, 02, ...) tidak ditampilkan di board maupun di Edit Board. Kartu Technician **OUT** mempertahankan motif garis diagonal merah-putih; saat Technician, Supervisor, atau Spare berstatus **IN**, garis diagonal di bagian atas tidak ditampilkan dan lokasi pengerjaan dari aktivitas yang sedang berjalan muncul tepat di bawah tanda IN dengan ikon pin merah ber-outline kuning. Lokasi tidak ditampilkan setelah status kembali OUT. Tools yang tersedia menampilkan gambarnya; saat **IN**, gambar diganti dengan tanda IN dan lokasi aktivitas Tools yang sedang berjalan beserta ikon pin yang sama. Foto karyawan ditampilkan langsung oleh aplikasi; bila foto belum ada atau tidak dapat dimuat, kartu menampilkan inisial nama.
 
+Di komputer dengan mouse, kartu atau slot yang ditunjuk kursor sedikit membesar dengan kilau kaca dan pendar sesuai warnanya (merah Technician, kuning Supervisor, biru Spare, hijau Tools). Ini hanya efek tampilan: posisi, ukuran, dan status slot tidak berubah. Efek mati di Edit Mode, di layar sentuh, dan saat *reduce motion* aktif.
+
+**Tombol Back** — semua halaman LOTOTO memakai tombol yang sama di **kiri atas** (di ponsel hanya ikon panah): Manage Board, QR Code, LOTOTO Activity (karyawan dan gembok Spare), History, Detail History, Follow-up, dan form Tools. Dari Detail History, Back kembali ke daftar dengan filter yang tadi dipakai.
+
+**History (riwayat aktivitas)** — tombol **History** di atas board membuka riwayat aktivitas LOTOTO yang tersimpan, hari ini maupun sebelumnya. Halaman ini hanya untuk membaca; tidak ada status atau data yang berubah.
+- Dibuka dari board, daftar langsung difilter ke board tersebut. Pilih **Semua** pada **Business Unit / Board** (atau **Reset**) untuk melihat semua board yang boleh Anda akses. Riwayat board yang sudah nonaktif tetap tampil.
+- **Tanggal:** tombol cepat **Hari ini**, **Kemarin**, **7 hari terakhir**, **30 hari terakhir**, **Semua tanggal**, atau isi **Dari tanggal** / **Sampai tanggal** lalu **Terapkan** (isi keduanya dengan tanggal sama untuk satu hari). Filter tanggal menampilkan aktivitas yang **berlangsung** pada rentang itu, termasuk yang dimulai sebelumnya dan masih IN. Semua waktu dalam **WIB**.
+- **Cari:** nomor LOTOTO, nama, NIK, lokasi, deskripsi pekerjaan, atau kode gembok spare. Untuk Tools: kode/nama Tools, lokasi, atau nama pengguna.
+- **Jenis:** Semua gembok, Gembok pribadi, Gembok spare, atau **Tools** (daftar terpisah). **Status:** IN (berjalan) atau Selesai (OUT).
+- Daftar menampilkan 15 aktivitas per halaman. **Klik aktivitas gembok** untuk melihat detail: waktu IN/OUT, hasil OUT, checklist, risiko dan pengendalian, serta feedback teknisi dan supervisor. Pada handover ada tombol untuk membuka record pasangannya. Aktivitas Tools tidak memiliki halaman detail.
+- Nama, nomor LOTOTO, dan supervisor yang tampil mengikuti data karyawan **saat ini**.
+
 **Mengelola board** *(izin Manage Safety)*
 1. Pilih **Manage Board** untuk membuka daftar board.
 2. **Add Board** meminta nama divisi, Business Unit, dan jumlah gembok Spare yang akan dibuat. Technician dan Supervisor diambil dari karyawan pada Business Unit tersebut. Kode gembok Spare dibuat otomatis dengan format **SP-{inisial Business Unit}-{nomor urut}**, misalnya SP-HP-01, SP-HP-02 untuk Half Product atau SP-DR-01 untuk Dramix. Gembok tambahan melanjutkan nomor terakhir; kode gembok lama tidak diubah.
@@ -524,6 +549,9 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-11-30 | Search & filters menyatu dengan Gallery Employees dalam satu bidang kaca; tombol **Back** diseragamkan di kiri atas semua halaman LOTOTO. |
+| 2026-11-30 | **LOTOTO History** (riwayat aktivitas dengan filter tanggal, pencarian, dan detail), **Export** Organization Chart ke PNG, JPG, PDF, SVG, dan Word, serta panel Search & Filters dan Gallery Employees dengan gaya kaca yang sama. |
+| 2026-11-30 | Penyempurnaan Liquid Glass: kaca lebih bening, Dashboard dirapikan, panel **Search & filters** di Gallery Employees, **Fit to screen / zoom / geser** pada Organization Chart, perbaikan kotak putih di QR Codes, serta efek hover pada sidebar, top bar, dan slot LOTOTO. |
 | 2026-11-27 | Tampilan baru **Industrial Liquid Glass** di seluruh aplikasi, animasi submenu sidebar, fokus kolom form berwarna cyan, dan perbaikan transisi antarhalaman (bagian *Mengenal Tampilan*). |
 | 2026-11-26 | Gallery (Employees & Organization Chart): klik pertama memperbesar kartu di posisinya, klik kedua membukanya — kartu tidak lagi bergeser ke depan saat diklik. |
 | 2026-11-26 | Profil karyawan: QR verifikasi sertifikat dan QR onboarding kini dibuka lewat tombol **Certificate QR** / **Onboarding** (jendela melayang); tab profil bergaya tombol. |

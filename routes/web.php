@@ -18,6 +18,7 @@ use App\Http\Controllers\JobDescriptionController;
 use App\Http\Controllers\LototoBoardSettingsController;
 use App\Http\Controllers\LototoBoardsController;
 use App\Http\Controllers\LototoController;
+use App\Http\Controllers\LototoHistoryController;
 use App\Http\Controllers\LototoToolController;
 use App\Http\Middleware\AllowLototoQrForm;
 use App\Http\Middleware\LogLototoFormAuthorization;
@@ -435,6 +436,13 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ViewSafety->value]
         // Employee photo for the board cards and activity pages (same origin; no public/storage link needed).
         Route::get('/lototo/employees/{employee}/photo', [LototoController::class, 'photo'])
             ->name('lototo.employee-photo');
+
+        // LOTOTO History (read only). Declared before /lototo/{employee}, which would otherwise catch "history".
+        Route::get('/lototo/history', [LototoHistoryController::class, 'index'])
+            ->name('lototo.history');
+        Route::get('/lototo/history/{activity}', [LototoHistoryController::class, 'show'])
+            ->whereNumber('activity')
+            ->name('lototo.history.show');
 
         Route::get('/lototo/follow-up/{activity}', [LototoController::class, 'followUp'])
             ->name('lototo.follow-up');

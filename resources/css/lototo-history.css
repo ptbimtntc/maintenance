@@ -1,0 +1,71 @@
+/* LOTOTO History (resources/views/safety/lototo/history*.blade.php). Glass surfaces come from app.css tokens. */
+
+.history-chip {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid rgb(255 255 255 / 0.9);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.62);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--lg-line);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #33414e;
+    transition: background-color 180ms ease, box-shadow 180ms ease, scale 150ms ease;
+}
+
+.history-chip:hover { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 0 14px rgb(var(--lg-cyan-rgb) / 0.35); }
+.history-chip:active { scale: 0.96; }
+.history-chip[aria-current="true"] { color: #fff; background: linear-gradient(180deg, #343b46, #1d222a); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25); }
+
+.history-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    padding: 0.9rem;
+    border: 1px solid var(--lg-border);
+    border-radius: var(--lg-radius);
+    background: var(--lg-gloss), rgb(246 250 252 / 0.62);
+    box-shadow: var(--lg-shadow), var(--lg-highlight), 0 0 0 1px var(--lg-line);
+}
+
+.history-field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.72rem; font-weight: 600; color: #55606b; }
+.history-field :is(input, select) { width: 100%; min-width: 0; font-size: 0.85rem; font-weight: 400; color: var(--app-ink); }
+.history-filters__actions { display: flex; align-items: flex-end; gap: 0.5rem; }
+
+@media (min-width: 640px) { .history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .history-field--search { grid-column: 1 / -1; } }
+@media (min-width: 1024px) { .history-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .history-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } .history-field--search { grid-column: span 2; } }
+
+.history-row { list-style: none; }
+.history-row__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.9rem 1rem; border-radius: inherit; }
+a.history-row__body { transition: background-color 180ms ease, box-shadow 220ms ease; }
+a.history-row__body:hover { background: rgb(228 246 253 / 0.65); box-shadow: 0 0 0 1px rgb(var(--lg-cyan-rgb) / 0.55), 0 10px 24px rgb(var(--lg-cyan-rgb) / 0.16); }
+a.history-row__body:focus-visible { outline: 2px solid var(--lg-cyan); outline-offset: 2px; }
+
+.history-row__who { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; }
+.history-row__name { font-size: 0.9rem; font-weight: 700; color: #1d2731; overflow-wrap: anywhere; }
+.history-row__meta { font-size: 0.72rem; color: #55606b; overflow-wrap: anywhere; }
+.history-row__job { min-width: 0; }
+.history-row__location { font-size: 0.85rem; font-weight: 600; color: #1d2731; overflow-wrap: anywhere; }
+.history-row__description { display: -webkit-box; overflow: hidden; font-size: 0.8rem; color: #44505c; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* The number keeps the red tag of the board; spare records use the spare blue. */
+.history-badge { flex: none; min-width: 2.6rem; padding: 0.3rem 0.5rem; border-radius: 0.7rem; text-align: center; font-size: 0.85rem; font-weight: 800; color: #fff; background: #c62828; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+.history-badge--spare { background: #1d4ed8; }
+.history-badge--tool { background: #15803d; }
+
+.history-row__times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; font-size: 0.75rem; }
+.history-row__times dt { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d7782; }
+.history-row__times dd { font-weight: 600; font-variant-numeric: tabular-nums; color: #26323d; }
+
+.history-status { justify-self: start; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; color: #33414e; background: rgb(226 232 238 / 0.9); }
+.history-status--in { color: #065f46; background: #d1fae5; box-shadow: 0 0 0 1px #34d399; }
+
+@media (min-width: 1100px) {
+    .history-row__body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.25fr) 5rem; align-items: center; }
+    .history-status { justify-self: end; }
+}
+
+.history-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
+.history-facts dt { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6d7782; }
+.history-facts dd { font-size: 0.88rem; font-weight: 600; color: #1d2731; overflow-wrap: anywhere; }
+@media (min-width: 768px) { .history-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

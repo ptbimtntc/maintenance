@@ -11,7 +11,7 @@
     "name": "rolldown-runtime"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BFplOjvn.css",
+    "file": "assets/app-D73pdCiS.css",
     "name": "app",
     "names": [
       "app.css"
@@ -20,7 +20,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-SwL7Exni.js",
+    "file": "assets/app-C0nP03Rh.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -31,6 +31,7 @@
       "resources/js/face-login.js",
       "resources/js/training-checkin.js",
       "resources/js/employee-gallery.js",
+      "resources/js/org-chart.js",
       "resources/js/task-board.js",
       "resources/js/lototo.js",
       "resources/js/news-editor.js"
@@ -64,7 +65,7 @@
     "isDynamicEntry": true
   },
   "resources/js/lototo-print.js": {
-    "file": "assets/lototo-print-CTNTq1Gt.js",
+    "file": "assets/lototo-print-CJGc5LlO.js",
     "name": "lototo-print",
     "src": "resources/js/lototo-print.js",
     "isDynamicEntry": true,
@@ -74,7 +75,7 @@
     ]
   },
   "resources/js/lototo.js": {
-    "file": "assets/lototo-DQUh0eSC.js",
+    "file": "assets/lototo-CQqznkOK.js",
     "name": "lototo",
     "src": "resources/js/lototo.js",
     "isDynamicEntry": true,
@@ -94,6 +95,24 @@
     "isDynamicEntry": true,
     "css": [
       "assets/news-editor-Bh2jpL6a.css"
+    ]
+  },
+  "resources/js/org-chart-export.js": {
+    "file": "assets/org-chart-export-QQAvBIpB.js",
+    "name": "org-chart-export",
+    "src": "resources/js/org-chart-export.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/org-chart.js": {
+    "file": "assets/org-chart-DFDAiCJZ.js",
+    "name": "org-chart",
+    "src": "resources/js/org-chart.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js"
+    ],
+    "dynamicImports": [
+      "resources/js/org-chart-export.js"
     ]
   },
   "resources/js/task-board.js": {

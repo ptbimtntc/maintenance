@@ -1,5 +1,10 @@
 <x-app-layout>
-    <x-slot name="header">LOTOTO Activity</x-slot>
+    <x-slot name="header">
+        <div class="flex w-full items-center gap-4">
+            @include('safety.lototo._back-button', ['href' => isset($board) ? route('safety.lototo.boards.show', $board) : route('safety.lototo.index'), 'label' => 'Kembali ke papan LOTOTO'])
+            <span class="min-w-0 truncate">LOTOTO Activity</span>
+        </div>
+    </x-slot>
 
     @php
         $isSupervisor = preg_match('/^\d{3}$/', trim((string) $employee->lototo_number)) === 1;
@@ -15,15 +20,6 @@
 
     <section class="lototo-activity-page min-h-[312px] overflow-hidden border border-neutral-300 bg-white shadow-sm">
         <header class="flex min-h-20 items-center gap-3 border-b border-neutral-300 bg-neutral-100 px-3 py-2 sm:px-5">
-            <a
-                href="{{ isset($board) ? route('safety.lototo.boards.show', $board) : route('safety.lototo.index') }}"
-                aria-label="Kembali ke papan LOTOTO"
-                class="order-3 ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-neutral-900 transition hover:bg-yellow-500 sm:order-last"
-            >
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
-                </svg>
-            </a>
             @if ($photoUrl = \App\Support\LototoEmployeePhoto::url($employee))
                 <img
                     src="{{ $photoUrl }}"

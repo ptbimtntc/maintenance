@@ -311,9 +311,10 @@ class OrganizationChartTest extends TestCase
         Employee::factory()->count(3)->create(['employment_status_id' => $this->active->id, 'workforce_category' => 'BC', 'supervisor_id' => $supervisor->id]);
         Employee::factory()->create(['employment_status_id' => $this->active->id, 'workforce_category' => 'WCM', 'supervisor_id' => $supervisor->id]);
 
-        $response = $this->actingAs($admin)->get(route('organization-chart.index', ['applied' => 1]));
+        $response = $this->actingAs($admin)->get(route('organization-chart.index', ['applied' => 1, 'view' => 'chart']));
 
         $response->assertOk();
-        $this->assertStringContainsString('org-chart-stack', $response->getContent());
+        // The class on the rendered <ul>, not just the name appearing somewhere on the page.
+        $this->assertStringContainsString('class="org-chart-stack"', $response->getContent());
     }
 }

@@ -419,7 +419,12 @@ class LototoToolsTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('safety.lototo.qr-codes', ['board' => $this->board->id]))->assertOk()->assertSee('QR Code · Maintenance');
         $staffHtml = $this->actingAs($this->staffOf($this->unit))->get(route('safety.lototo.boards.show', $this->board))->assertOk()->getContent();
-        $this->assertStringNotContainsString('lototo-board-action"', $staffHtml);
+        // Without Manage Safety the only button is the read-only History: no Manage Board, Edit Board or QR Code.
+        $this->assertSame(1, substr_count($staffHtml, 'lototo-board-action"'));
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('safety.lototo.history', ['board' => $this->board->id]), '#').'" class="lototo-board-action">\s*<svg[^>]*>.*?</svg>\s*History\s*</a>#s', $staffHtml);
+        $this->assertStringNotContainsString('href="'.route('safety.lototo.boards.index', ['board' => $this->board->id]).'"', $staffHtml);
+        $this->assertStringNotContainsString(route('safety.lototo.qr-codes'), $staffHtml);
+        $this->assertStringNotContainsString('data-board-edit-start', $staffHtml);
         $this->actingAs($this->staffOf($this->unit))->get(route('safety.lototo.qr-codes', ['board' => $this->board->id]))->assertForbidden();
     }
 

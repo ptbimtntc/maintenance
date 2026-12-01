@@ -10,6 +10,10 @@
 <body class="min-h-screen bg-neutral-100 font-sans antialiased">
     <div class="min-h-screen px-4 py-5 sm:px-6 sm:py-8">
     <div class="mx-auto max-w-4xl space-y-5">
+        <div>
+            @include('safety.lototo._back-button', ['href' => route('safety.lototo.boards.show', $board), 'label' => 'Kembali ke board'])
+        </div>
+
         <header class="overflow-hidden rounded-2xl bg-neutral-900 text-white shadow-lg">
             <div class="border-l-4 border-yellow-400 px-5 py-6 sm:px-8 sm:py-8">
                 <p class="text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">Keselamatan Kerja · Tools</p>
@@ -134,8 +138,6 @@
                 <div class="px-5 py-3">{{ $activities->appends(['board' => $board->id])->links('safety.lototo._pagination') }}</div>
             @endif
         </section>
-
-        <a href="{{ route('safety.lototo.boards.show', $board) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 hover:underline lg:inline-block lg:min-h-0">Kembali ke board</a>
     </div>
     </div>
 </body>

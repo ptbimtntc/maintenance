@@ -461,34 +461,82 @@
     background-color: #eff6ff;
 }
 
+/* The one Back button of every LOTOTO page (safety/lototo/_back-button.blade.php): milky glass, orange only as a
+   hover accent so it never competes with the page's main action. 44px tall for touch. */
 .lototo-back-button {
     display: inline-flex;
-    width: 2.75rem;
     height: 2.75rem;
-    flex: 0 0 2.75rem;
+    min-width: 2.75rem;
+    flex: none;
     align-items: center;
     justify-content: center;
-    border: 1px solid #eab308;
-    border-radius: 9999px;
-    background: #facc15;
-    color: #292524;
-    transition: background-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    gap: .4rem;
+    padding: 0 1rem 0 .8rem;
+    border: 1px solid rgb(255 255 255 / .95);
+    border-radius: .9rem;
+    background: linear-gradient(180deg, rgb(255 255 255 / .88), rgb(255 255 255 / .56));
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(88 112 132 / .24), 0 6px 14px -6px rgb(28 31 38 / .28);
+    color: #26323d;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color .2s ease, box-shadow .2s ease, color .2s ease, scale .12s ease;
 }
 
 .lototo-back-button:hover {
-    background: #eab308;
-    box-shadow: 0 2px 7px rgb(0 0 0 / 18%);
-    transform: translateX(-1px);
+    color: #b23a0c;
+    background: linear-gradient(180deg, #fff, rgb(255 241 234 / .92));
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(255 122 61 / .6), 0 0 16px rgb(255 122 61 / .24);
+}
+
+.lototo-back-button:active {
+    scale: .96;
+    box-shadow: inset 0 2px 5px rgb(28 31 38 / .12), 0 0 0 1px rgb(255 122 61 / .6);
 }
 
 .lototo-back-button:focus-visible {
-    outline: 3px solid #a16207;
+    outline: 2px solid #e8531c;
     outline-offset: 2px;
 }
 
 .lototo-back-button svg {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    transition: translate .2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .lototo-back-button:hover svg { translate: -2px 0; }
+}
+
+/* Narrow phones: the top bar has no room for the word, so the arrow stays (the link keeps its spoken name). */
+@media (max-width: 639px) {
+    .app-topbar .lototo-back-button { width: 2.75rem; padding: 0; }
+    .app-topbar .lototo-back-button__label { display: none; }
+
+    /* Give the page title the room back: tighter gaps, no accent bar, and up to two lines. */
+    .app-topbar.app-topbar:has(.lototo-back-button) { column-gap: .4rem; padding-inline: .55rem; }
+    .app-topbar:has(.lototo-back-button) > div { gap: .25rem; }
+    .app-topbar:has(.lototo-back-button) > div > div { gap: .35rem; }
+    .app-topbar h1:has(.lototo-back-button)::before { display: none; }
+    .app-topbar h1 > div:has(> .lototo-back-button) { gap: .4rem; }
+    .app-topbar h1 .lototo-back-button + span {
+        display: -webkit-box;
+        overflow: hidden;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: .78rem;
+        line-height: 1.15;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lototo-back-button,
+    .lototo-back-button svg { transition: none; }
 }
 
 /* Board layout tuned to the reference board; scoped to the LOTOTO index only. */
@@ -3108,4 +3156,56 @@ a.lototo-card:focus-visible {
 .lototo-card .lototo-lock-content--in:has(.lototo-lock-location) .lototo-photo {
     width: clamp(11px, 25cqi, 38px);
     height: clamp(11px, 25cqi, 38px);
+}
+
+/* Lock hover. Visual only: scale / translate never move a slot or change the grid, and nothing here runs on
+   touch screens or in Edit Mode. The glow takes the colour of what the slot holds (data-slot-category). */
+@media screen and (hover: hover) and (pointer: fine) {
+    .lototo-board [data-slot-category="technician"] { --lototo-glow: 220 38 38; }
+    .lototo-board [data-slot-category="supervisor"] { --lototo-glow: 234 179 8; }
+    .lototo-board [data-slot-category="spare"] { --lototo-glow: 37 99 235; }
+    .lototo-board [data-slot-category="tool"] { --lototo-glow: 22 163 74; }
+
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card {
+        transition: scale 220ms cubic-bezier(.2, .8, .2, 1), translate 220ms cubic-bezier(.2, .8, .2, 1), box-shadow 220ms ease, filter 220ms ease;
+    }
+
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card:hover {
+        z-index: 10;
+        scale: 1.045;
+        translate: 0 -2px;
+        filter: brightness(1.03) saturate(1.06);
+        box-shadow:
+            0 0 0 1px rgb(var(--lototo-glow, 100 116 139) / .75),
+            0 0 12px 1px rgb(var(--lototo-glow, 100 116 139) / .5),
+            0 8px 14px rgb(23 23 23 / .24);
+    }
+
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card.lototo-empty-slot:hover {
+        scale: 1.035;
+        box-shadow: 0 0 0 1px rgb(var(--lototo-glow, 100 116 139) / .6), 0 5px 12px rgb(var(--lototo-glow, 100 116 139) / .28);
+    }
+
+    /* Glass reflection: one pass across the card when the pointer arrives. */
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card::after {
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 36%, rgb(255 255 255 / .5) 50%, transparent 64%);
+        content: "";
+        opacity: 0;
+        pointer-events: none;
+        translate: -110% 0;
+    }
+
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card:hover::after {
+        opacity: 1;
+        translate: 110% 0;
+        transition: translate 600ms ease, opacity 120ms ease;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card:hover { scale: none; translate: none; }
+    .lototo-page:not([data-editing]) .lototo-board .lototo-card::after { content: none; }
 }

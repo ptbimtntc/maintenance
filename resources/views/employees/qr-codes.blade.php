@@ -2,9 +2,9 @@
     <x-slot name="header">Generate QR Codes</x-slot>
 
     <div class="space-y-4 print:space-y-2">
-        <div class="sticky top-0 z-10 -mx-4 space-y-4 bg-neutral-100 px-4 pb-4 pt-1 print:static print:mx-0 print:space-y-2 print:bg-transparent print:px-0 print:pb-0 print:pt-0">
+        <div class="qr-toolbar print:space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
-                <p class="text-sm text-neutral-500">Certificate verification QR code for each employee - scan or print for a badge. Links to the same public page as the one on an employee's profile.</p>
+                <p class="min-w-0 flex-1 basis-72 text-sm text-neutral-500">Certificate verification QR code for each employee - scan or print for a badge. Links to the same public page as the one on an employee's profile.</p>
                 <div class="flex items-center gap-2">
                     <x-button variant="secondary" href="{{ route('employees.index') }}">&larr; Back</x-button>
                     <x-button type="button" onclick="window.print()">Print This Page</x-button>
@@ -19,7 +19,7 @@
                 @endif
             </form>
 
-            <div id="qr-base-url-panel" data-base-url="{{ $qrBaseUrl }}" class="rounded-lg border border-neutral-200 bg-white p-4 shadow-md print:hidden">
+            <div id="qr-base-url-panel" data-base-url="{{ $qrBaseUrl }}" class="qr-toolbar__base print:hidden">
                 @if (session('status'))
                     <div class="mb-3 rounded-md bg-success-50 px-4 py-3 text-sm text-success-800">{{ session('status') }}</div>
                 @endif

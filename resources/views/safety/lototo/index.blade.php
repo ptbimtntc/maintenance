@@ -64,6 +64,10 @@
                 </button>
             @endif
             <span class="lototo-board-action-spacer"></span>
+            <a href="{{ route('safety.lototo.history', ['board' => $board->id]) }}" class="lototo-board-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3.5 2M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 4v4.4h4.4"/></svg>
+                History
+            </a>
             @can('safety.manage')
                 <a href="{{ route('safety.lototo.boards.index', ['board' => $board->id]) }}" class="lototo-board-action">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M3.5 9h17M9 9v11"/></svg>

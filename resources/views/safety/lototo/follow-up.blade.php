@@ -1,5 +1,10 @@
 <x-app-layout>
-    <x-slot name="header">LOTOTO Follow-up</x-slot>
+    <x-slot name="header">
+        <div class="flex w-full items-center gap-4">
+            @include('safety.lototo._back-button', ['href' => route('safety.lototo.show', $activity->employee), 'label' => 'Kembali ke riwayat LOTOTO karyawan'])
+            <span class="min-w-0 truncate">LOTOTO Follow-up</span>
+        </div>
+    </x-slot>
 
 
     <main class="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
@@ -31,9 +36,5 @@
             @include('safety.lototo._follow-up-details', ['activity' => $activity])
             @include('safety.lototo._follow-up-form', ['activity' => $activity, 'formAction' => route('safety.lototo.follow-up.store', $activity)])
         </section>
-
-        <a href="{{ route('safety.lototo.show', $activity->employee) }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 hover:underline lg:min-h-0">
-            Kembali ke riwayat LOTOTO karyawan
-        </a>
     </main>
 </x-app-layout>

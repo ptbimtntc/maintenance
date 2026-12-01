@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">Employees</x-slot>
 
-    <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-5">
+        <div class="page-toolbar flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
                 {{-- Gallery (default) / Table switch; keeps the current filters. --}}
                 @php
@@ -67,50 +67,67 @@
             $filterActiveCount = collect($filters)->except('applied')->filter(fn ($value) => filled($value))->count();
         @endphp
 
+        @if ($view === 'gallery')
+            {{-- Search + every filter in one rail beside the gallery; it stays on screen while the gallery scrolls.
+                 Below 1280px it sits on top and the filters fold away, the search stays. --}}
+            <div class="people-layout">
+                <aside class="filter-rail" x-data="{ more: false }" :class="{ 'is-open': more }" aria-label="Search and filter employees">
+                    <form method="GET" action="{{ route('employees.index') }}" class="filter-rail__form">
+                        <input type="hidden" name="applied" value="1">
+
+                        <div class="filter-rail__head">
+                            <span>Search &amp; filters</span>
+                            @if ($filterActiveCount)
+                                <span class="filter-rail__count" title="Active filters">{{ $filterActiveCount }}</span>
+                            @endif
+                        </div>
+
+                        <div class="filter-rail__search">
+                            <label for="employee-search" class="sr-only">Search NIK or name</label>
+                            <input id="employee-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search NIK or name..."
+                                   class="w-full rounded-md py-1.5 text-sm {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
+                            <button type="button" class="filter-rail__toggle" @click="more = ! more" :aria-expanded="more.toString()" aria-controls="employee-filter-more">Filters</button>
+                        </div>
+
+                        <div id="employee-filter-more" class="filter-rail__more">
+                            @include('employees._filter-fields')
+                        </div>
+
+                        <div class="filter-rail__actions">
+                            <x-button size="sm" type="submit">Filter</x-button>
+                            <x-button variant="secondary" size="sm" href="{{ route('employees.index') }}">Reset</x-button>
+                        </div>
+                    </form>
+                </aside>
+
+                <div class="people-layout__main">
+                    <x-people-gallery :employees="$galleryEmployees">
+                        @if ($employees->total() > $galleryEmployees->count())
+                            <p class="mt-3 text-center text-xs text-neutral-500">
+                                Showing the first {{ $galleryLimit }} of {{ $employees->total() }} employees. Use the filters or the Table view to see the rest.
+                            </p>
+                        @endif
+                    </x-people-gallery>
+                </div>
+            </div>
+        @else
         <x-filter-panel :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('employees.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
                 <input type="hidden" name="applied" value="1">
-                @if ($view === 'table')
-                    <input type="hidden" name="view" value="table">
-                @endif
+                <input type="hidden" name="view" value="table">
 
                 <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search NIK or name..."
                        class="col-span-1 rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 sm:col-span-2 lg:col-span-2 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
 
-                <x-multi-select-filter name="business_unit_id" label="All Business Units"
-                    :options="$businessUnits->pluck('name', 'id')" :selected="$filters['business_unit_id'] ?? []" />
-
-                <x-multi-select-filter name="employment_type_id" label="All Employment Types"
-                    :options="$employmentTypes->pluck('name', 'id')" :selected="$filters['employment_type_id'] ?? []" />
-
-                <x-multi-select-filter name="employment_source_id" label="All Employment Sources"
-                    :options="$employmentSources->pluck('name', 'id')" :selected="$filters['employment_source_id'] ?? []" />
-
-                <x-multi-select-filter name="employment_status_id" label="All Statuses"
-                    :options="$employmentStatuses->pluck('name', 'id')" :selected="$filters['employment_status_id'] ?? []" />
-
-                <x-multi-select-filter name="supervisor_id" label="All Supervisors"
-                    :options="$supervisors->mapWithKeys(fn ($s) => [$s->id => $s->full_name.' ('.$s->employee_number.')'])" :selected="$filters['supervisor_id'] ?? []" />
-
-                <x-multi-select-filter name="shift_id" label="All Shifts"
-                    :options="$shifts->pluck('name', 'id')" :selected="$filters['shift_id'] ?? []" />
+                @include('employees._filter-fields')
 
                 <div class="col-span-1 flex gap-2 sm:col-span-2 lg:col-span-6">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('employees.index', $view === 'table' ? ['view' => 'table'] : []) }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('employees.index', ['view' => 'table']) }}">Reset</x-button>
                 </div>
             </form>
         </x-filter-panel>
 
-        @if ($view === 'gallery')
-            <x-people-gallery :employees="$galleryEmployees">
-                @if ($employees->total() > $galleryEmployees->count())
-                    <p class="text-center text-xs text-neutral-500">
-                        Showing the first {{ $galleryLimit }} of {{ $employees->total() }} employees. Use the filters or the Table view to see the rest.
-                    </p>
-                @endif
-            </x-people-gallery>
-        @else
         @can('create', \App\Models\Employee::class)
             <form id="bulk-delete-form" method="POST" action="{{ route('employees.bulk-destroy') }}"
                   data-confirm="Delete the selected employee(s)? This cannot be undone."

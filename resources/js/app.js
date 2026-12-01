@@ -25,6 +25,10 @@ if (document.querySelector('[data-people-gallery]')) {
     import('./employee-gallery');
 }
 
+if (document.querySelector('[data-org-viewer]')) {
+    import('./org-chart');
+}
+
 if (document.getElementById('task-board')) {
     import('./task-board');
 }
