@@ -50,6 +50,7 @@ use App\Http\Controllers\TrainingQuizController;
 use App\Http\Controllers\TrainingRecordController;
 use App\Http\Controllers\TrainingSessionController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\VacuumMotorPmController;
 use Illuminate\Support\Facades\Route;
 
 Route::match(['get', 'post'], '/guest-login', [GuestSessionController::class, 'start'])->name('guest-login');
@@ -459,6 +460,20 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ViewSafety->value]
 
         Route::get('/lototo/{employee}', [LototoController::class, 'show'])
             ->name('lototo.show');
+    });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('reliability/pm-motor-vacuum')
+    ->name('reliability.pm-motor-vacuum.')
+    ->group(function () {
+        Route::get('/', [VacuumMotorPmController::class, 'index'])->name('index');
+        Route::get('/history', [VacuumMotorPmController::class, 'history'])->name('history');
+        Route::get('/export', [VacuumMotorPmController::class, 'export'])->name('export');
+        Route::post('/import', [VacuumMotorPmController::class, 'import'])->name('import');
+        Route::get('/{vacuumMotor}', [VacuumMotorPmController::class, 'show'])->name('show');
+        Route::post('/{vacuumMotor}/swap', [VacuumMotorPmController::class, 'storeSwap'])->name('swap');
+        Route::post('/{vacuumMotor}/pms/{pm}/complete', [VacuumMotorPmController::class, 'completePm'])->name('pms.complete');
+        Route::post('/{vacuumMotor}/pms/{pm}/reinstall', [VacuumMotorPmController::class, 'reinstall'])->name('pms.reinstall');
     });
 
 Route::middleware(['auth', 'verified'])->group(function () {

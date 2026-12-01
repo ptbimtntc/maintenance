@@ -1,0 +1,605 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Concerns\ExportsSpreadsheet;
+use App\Models\VacuumMotor;
+use App\Models\VacuumMotorInstallation;
+use App\Models\VacuumMotorPm;
+use App\Models\VacuumPart;
+use App\Models\VacuumPmChecklistItem;
+use App\Models\VacuumPmChecklistResult;
+use App\Models\VacuumPmPartUsage;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class VacuumMotorPmController extends Controller
+{
+    use ExportsSpreadsheet;
+
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', VacuumMotor::class);
+
+        $filters = [
+            'status' => $request->string('status')->toString(),
+            'pm_status' => $request->string('pm_status')->toString(),
+            'motor_no' => trim($request->string('motor_no')->toString()),
+            'machine_no' => trim($request->string('machine_no')->toString()),
+            'period_from' => $request->string('period_from')->toString(),
+            'period_to' => $request->string('period_to')->toString(),
+        ];
+
+        $allMotors = VacuumMotor::query()
+            ->with('latestPm')
+            ->get();
+
+        $today = now()->startOfDay();
+
+        $summary = [
+            'total' => $allMotors->count(),
+            'running' => $allMotors->where('status', VacuumMotor::STATUS_RUNNING)->count(),
+            'off' => $allMotors->where('status', VacuumMotor::STATUS_OFF)->count(),
+            'spare' => $allMotors->where('status', VacuumMotor::STATUS_SPARE)->count(),
+            'pm_hold' => 0,
+            'pm_open' => 0,
+            'pm_finished' => 0,
+            'pm_finish_on_time' => 0,
+            'pm_miss' => 0,
+        ];
+
+        foreach ($allMotors as $m) {
+            $pmStatus = $m->pmStatus($today);
+            match ($pmStatus) {
+                VacuumMotor::PM_HOLD => $summary['pm_hold']++,
+                VacuumMotor::PM_OPEN => $summary['pm_open']++,
+                VacuumMotor::PM_FINISHED => $summary['pm_finished']++,
+                VacuumMotor::PM_FINISH_ON_TIME => $summary['pm_finish_on_time']++,
+                VacuumMotor::PM_MISS => $summary['pm_miss']++,
+                default => null,
+            };
+        }
+
+        $filtered = $allMotors->filter(function (VacuumMotor $m) use ($filters, $today) {
+            if ($filters['status'] !== '' && $m->status !== $filters['status']) {
+                return false;
+            }
+            if ($filters['pm_status'] !== '' && $m->pmStatus($today) !== $filters['pm_status']) {
+                return false;
+            }
+            if ($filters['motor_no'] !== '' && stripos($m->motor_no, $filters['motor_no']) === false) {
+                return false;
+            }
+            if ($filters['machine_no'] !== '' && stripos((string) $m->machine_no, $filters['machine_no']) === false) {
+                return false;
+            }
+            if ($filters['period_from'] !== '') {
+                if (! $m->next_pm_date || $m->next_pm_date->lt(Carbon::parse($filters['period_from'])->startOfDay())) {
+                    return false;
+                }
+            }
+            if ($filters['period_to'] !== '') {
+                if (! $m->next_pm_date || $m->next_pm_date->gt(Carbon::parse($filters['period_to'])->endOfDay())) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->sortBy(function (VacuumMotor $m) {
+            // Sort by nearest next_pm_date first; OFF or null next_pm_date go to the bottom.
+            if ($m->status === VacuumMotor::STATUS_OFF || ! $m->next_pm_date) {
+                return '9999-12-31_' . $m->motor_no;
+            }
+
+            return $m->next_pm_date->format('Y-m-d') . '_' . $m->motor_no;
+        })->values();
+
+        return view('reliability.pm-motor-vacuum.index', [
+            'motors' => $filtered,
+            'summary' => $summary,
+            'filters' => $filters,
+            'today' => $today,
+        ]);
+    }
+
+    public function show(VacuumMotor $vacuumMotor): View
+    {
+        $this->authorize('viewAny', VacuumMotor::class);
+
+        $vacuumMotor->load([
+            'latestPm',
+            'activePm.replacementMotor',
+            'pms.replacementMotor',
+            'pms.technician',
+            'pms.checklistResults.item',
+            'pms.partUsages',
+            'installations.replacedByMotor',
+            'installations.performer',
+        ]);
+
+        $spareMotors = VacuumMotor::query()
+            ->where('status', VacuumMotor::STATUS_SPARE)
+            ->whereNull('machine_no')
+            ->where('id', '!=', $vacuumMotor->id)
+            ->orderBy('motor_no')
+            ->get();
+
+        $checklistItems = VacuumPmChecklistItem::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $parts = VacuumPart::query()
+            ->where('is_active', true)
+            ->orderBy('part_name')
+            ->get();
+
+        return view('reliability.pm-motor-vacuum.show', [
+            'motor' => $vacuumMotor,
+            'spareMotors' => $spareMotors,
+            'checklistItems' => $checklistItems,
+            'parts' => $parts,
+            'today' => now()->startOfDay(),
+        ]);
+    }
+
+    public function storeSwap(Request $request, VacuumMotor $vacuumMotor): RedirectResponse
+    {
+        $this->authorize('performPm', $vacuumMotor);
+
+        $data = $request->validate([
+            'removal_date' => ['required', 'date'],
+            'replacement_motor_id' => ['required', 'integer', 'exists:vacuum_motors,id'],
+            'replacement_install_date' => ['required', 'date'],
+            'order_number' => ['required', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        if ($vacuumMotor->status === VacuumMotor::STATUS_OFF) {
+            throw ValidationException::withMessages([
+                'motor' => 'Motor berstatus OFF tidak dapat diproses PM.',
+            ]);
+        }
+
+        if (! $vacuumMotor->isPmActionable()) {
+            throw ValidationException::withMessages([
+                'motor' => 'Motor belum memasuki periode PM (status harus OPEN atau MISS).',
+            ]);
+        }
+
+        if ($vacuumMotor->activePm()->exists()) {
+            throw ValidationException::withMessages([
+                'motor' => 'Motor ini masih memiliki proses PM yang sedang berjalan.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $vacuumMotor, $data) {
+            /** @var VacuumMotor $oldMotor */
+            $oldMotor = VacuumMotor::query()->lockForUpdate()->findOrFail($vacuumMotor->id);
+            /** @var VacuumMotor $spareMotor */
+            $spareMotor = VacuumMotor::query()->lockForUpdate()->findOrFail($data['replacement_motor_id']);
+
+            if ($spareMotor->id === $oldMotor->id) {
+                throw ValidationException::withMessages([
+                    'replacement_motor_id' => 'Motor pengganti tidak boleh sama dengan motor yang dilepas.',
+                ]);
+            }
+
+            if ($spareMotor->status !== VacuumMotor::STATUS_SPARE) {
+                throw ValidationException::withMessages([
+                    'replacement_motor_id' => 'Motor yang dipilih sebagai pengganti harus berstatus SPARE.',
+                ]);
+            }
+
+            if (! empty($spareMotor->machine_no)) {
+                throw ValidationException::withMessages([
+                    'replacement_motor_id' => "Motor {$spareMotor->motor_no} masih terpasang di mesin {$spareMotor->machine_no}.",
+                ]);
+            }
+
+            $originMachine = $oldMotor->machine_no;
+            if (empty($originMachine)) {
+                throw ValidationException::withMessages([
+                    'motor' => 'No. Mesin asal tidak ditemukan pada motor ini.',
+                ]);
+            }
+
+            // Ensure no other RUNNING motor is already active on the origin machine
+            $conflicting = VacuumMotor::query()
+                ->where('machine_no', $originMachine)
+                ->where('status', VacuumMotor::STATUS_RUNNING)
+                ->where('id', '!=', $oldMotor->id)
+                ->exists();
+
+            if ($conflicting) {
+                throw ValidationException::withMessages([
+                    'motor' => "Mesin {$originMachine} sudah memiliki motor aktif lain.",
+                ]);
+            }
+
+            // 1. Create PM record for the removed motor
+            $pm = VacuumMotorPm::create([
+                'motor_id' => $oldMotor->id,
+                'origin_machine_no' => $originMachine,
+                'replacement_motor_id' => $spareMotor->id,
+                'order_number' => trim($data['order_number']),
+                'removal_date' => $data['removal_date'],
+                'replacement_install_date' => $data['replacement_install_date'],
+                'target_pm_date' => $oldMotor->next_pm_date,
+                'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
+                'technician_id' => $request->user()?->id,
+                'technician_name' => $request->user()?->name,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            // 2. Close active installation record of old motor if exists
+            $activeInstall = VacuumMotorInstallation::query()
+                ->where('motor_id', $oldMotor->id)
+                ->where('machine_no', $originMachine)
+                ->whereNull('removed_at')
+                ->latest('id')
+                ->first();
+
+            if ($activeInstall) {
+                $activeInstall->update([
+                    'removed_at' => $data['removal_date'],
+                    'replaced_by_motor_id' => $spareMotor->id,
+                ]);
+            } else {
+                VacuumMotorInstallation::create([
+                    'motor_id' => $oldMotor->id,
+                    'machine_no' => $originMachine,
+                    'installed_at' => $oldMotor->last_pm_date ?? $data['removal_date'],
+                    'removed_at' => $data['removal_date'],
+                    'order_number' => trim($data['order_number']),
+                    'replaced_by_motor_id' => $spareMotor->id,
+                    'pm_record_id' => $pm->id,
+                    'action_type' => VacuumMotorInstallation::ACTION_PM_REMOVAL,
+                    'performed_by' => $request->user()?->id,
+                ]);
+            }
+
+            // 3. Old motor becomes SPARE in workshop (next_pm_date stays until PM completes & reinstalled)
+            $oldMotor->update([
+                'status' => VacuumMotor::STATUS_SPARE,
+                'machine_no' => null,
+            ]);
+
+            // 4. Spare motor becomes RUNNING on originMachine (its own PM cycle is NOT reset!)
+            $spareMotor->update([
+                'status' => VacuumMotor::STATUS_RUNNING,
+                'machine_no' => $originMachine,
+            ]);
+
+            // 5. Log installation history for the spare motor
+            VacuumMotorInstallation::create([
+                'motor_id' => $spareMotor->id,
+                'machine_no' => $originMachine,
+                'installed_at' => $data['replacement_install_date'],
+                'order_number' => trim($data['order_number']),
+                'pm_record_id' => $pm->id,
+                'action_type' => VacuumMotorInstallation::ACTION_SPARE_INSTALL,
+                'performed_by' => $request->user()?->id,
+                'notes' => "Menggantikan {$oldMotor->motor_no} untuk PM",
+            ]);
+        });
+
+        return redirect()
+            ->route('reliability.pm-motor-vacuum.show', $vacuumMotor)
+            ->with('status', 'Proses pertukaran motor dan pencatatan PM berhasil disimpan.');
+    }
+
+    public function completePm(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse
+    {
+        $this->authorize('performPm', $vacuumMotor);
+        abort_unless($pm->motor_id === $vacuumMotor->id, 404);
+
+        $data = $request->validate([
+            'pm_completed_date' => ['required', 'date'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'checklist' => ['nullable', 'array'],
+            'checklist.*.is_checked' => ['nullable', 'boolean'],
+            'checklist.*.inspection_result' => ['nullable', 'string', 'max:500'],
+            'checklist.*.notes' => ['nullable', 'string', 'max:500'],
+            'parts' => ['nullable', 'array'],
+            'parts.*.part_id' => ['nullable', 'integer', 'exists:vacuum_parts,id'],
+            'parts.*.quantity' => ['nullable', 'numeric', 'min:0.01'],
+        ]);
+
+        if ($pm->status === VacuumMotorPm::STATUS_COMPLETED) {
+            throw ValidationException::withMessages([
+                'pm' => 'PM ini sudah berstatus selesai.',
+            ]);
+        }
+
+        DB::transaction(function () use ($pm, $data) {
+            $completedDate = Carbon::parse($data['pm_completed_date']);
+            $resultStatus = VacuumMotorPm::determineResultStatus($completedDate, $pm->target_pm_date);
+
+            $pm->update([
+                'pm_completed_date' => $completedDate->toDateString(),
+                'pm_result_status' => $resultStatus,
+                'status' => VacuumMotorPm::STATUS_COMPLETED,
+                'notes' => $data['notes'] ?? $pm->notes,
+            ]);
+
+            if (! empty($data['checklist'])) {
+                foreach ($data['checklist'] as $itemId => $row) {
+                    VacuumPmChecklistResult::updateOrCreate(
+                        ['pm_record_id' => $pm->id, 'checklist_item_id' => (int) $itemId],
+                        [
+                            'is_checked' => (bool) ($row['is_checked'] ?? false),
+                            'inspection_result' => $row['inspection_result'] ?? null,
+                            'notes' => $row['notes'] ?? null,
+                        ]
+                    );
+                }
+            }
+
+            if (! empty($data['parts'])) {
+                foreach ($data['parts'] as $partRow) {
+                    if (empty($partRow['part_id']) || empty($partRow['quantity'])) {
+                        continue;
+                    }
+                    $part = VacuumPart::find($partRow['part_id']);
+                    if (! $part) {
+                        continue;
+                    }
+                    $qty = (float) $partRow['quantity'];
+                    $price = (float) $part->unit_price;
+                    VacuumPmPartUsage::create([
+                        'pm_record_id' => $pm->id,
+                        'part_id' => $part->id,
+                        'part_name' => $part->part_name,
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'subtotal' => round($qty * $price, 2),
+                    ]);
+                }
+            }
+        });
+
+        return redirect()
+            ->route('reliability.pm-motor-vacuum.show', $vacuumMotor)
+            ->with('status', 'Pengerjaan PM di workshop berhasil diselesaikan.');
+    }
+
+    public function reinstall(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse
+    {
+        $this->authorize('performPm', $vacuumMotor);
+        abort_unless($pm->motor_id === $vacuumMotor->id, 404);
+
+        $data = $request->validate([
+            'reinstall_machine_no' => ['required', 'string', 'max:50'],
+            'reinstall_date' => ['required', 'date'],
+        ]);
+
+        if ($pm->status !== VacuumMotorPm::STATUS_COMPLETED) {
+            throw ValidationException::withMessages([
+                'pm' => 'PM harus diselesaikan terlebih dahulu sebelum motor diinstal ke mesin.',
+            ]);
+        }
+
+        if ($pm->reinstall_date !== null) {
+            throw ValidationException::withMessages([
+                'pm' => 'Instalasi pasca-PM untuk record ini sudah dicatat.',
+            ]);
+        }
+
+        $machineNo = trim($data['reinstall_machine_no']);
+
+        DB::transaction(function () use ($request, $vacuumMotor, $pm, $machineNo, $data) {
+            /** @var VacuumMotor $motor */
+            $motor = VacuumMotor::query()->lockForUpdate()->findOrFail($vacuumMotor->id);
+
+            $conflicting = VacuumMotor::query()
+                ->where('machine_no', $machineNo)
+                ->where('status', VacuumMotor::STATUS_RUNNING)
+                ->where('id', '!=', $motor->id)
+                ->exists();
+
+            if ($conflicting) {
+                throw ValidationException::withMessages([
+                    'reinstall_machine_no' => "Mesin {$machineNo} sudah memiliki motor RUNNING aktif.",
+                ]);
+            }
+
+            $reinstallDate = Carbon::parse($data['reinstall_date']);
+            $nextPmDate = VacuumMotor::calculateNextPmDate($reinstallDate);
+
+            $pm->update([
+                'reinstall_date' => $reinstallDate->toDateString(),
+                'reinstall_machine_no' => $machineNo,
+            ]);
+
+            $motor->update([
+                'status' => VacuumMotor::STATUS_RUNNING,
+                'machine_no' => $machineNo,
+                'last_pm_date' => $reinstallDate->toDateString(),
+                'next_pm_date' => $nextPmDate->toDateString(),
+            ]);
+
+            VacuumMotorInstallation::create([
+                'motor_id' => $motor->id,
+                'machine_no' => $machineNo,
+                'installed_at' => $reinstallDate->toDateString(),
+                'order_number' => $pm->order_number,
+                'pm_record_id' => $pm->id,
+                'action_type' => VacuumMotorInstallation::ACTION_POST_PM_INSTALL,
+                'performed_by' => $request->user()?->id,
+                'notes' => 'Instalasi pasca-PM selesai (cycle 30 minggu dimulai)',
+            ]);
+        });
+
+        return redirect()
+            ->route('reliability.pm-motor-vacuum.show', $vacuumMotor)
+            ->with('status', 'Motor berhasil diinstal kembali dan Next PM Date (30 minggu) telah diperbarui.');
+    }
+
+    public function history(Request $request): View
+    {
+        $this->authorize('viewAny', VacuumMotor::class);
+
+        $filters = [
+            'motor_no' => trim($request->string('motor_no')->toString()),
+            'machine_no' => trim($request->string('machine_no')->toString()),
+            'order_number' => trim($request->string('order_number')->toString()),
+            'pm_result_status' => $request->string('pm_result_status')->toString(),
+        ];
+
+        $pms = VacuumMotorPm::query()
+            ->with(['motor', 'replacementMotor', 'technician', 'partUsages'])
+            ->when($filters['motor_no'], fn ($q, $v) => $q->whereHas('motor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%")))
+            ->when($filters['machine_no'], fn ($q, $v) => $q->where(fn ($w) => $w->where('origin_machine_no', 'like', "%{$v}%")->orWhere('reinstall_machine_no', 'like', "%{$v}%")))
+            ->when($filters['order_number'], fn ($q, $v) => $q->where('order_number', 'like', "%{$v}%"))
+            ->when($filters['pm_result_status'], fn ($q, $v) => $q->where('pm_result_status', $v))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $installations = VacuumMotorInstallation::query()
+            ->with(['motor', 'replacedByMotor', 'performer'])
+            ->when($filters['motor_no'], fn ($q, $v) => $q->whereHas('motor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%")))
+            ->when($filters['machine_no'], fn ($q, $v) => $q->where('machine_no', 'like', "%{$v}%"))
+            ->when($filters['order_number'], fn ($q, $v) => $q->where('order_number', 'like', "%{$v}%"))
+            ->orderByDesc('installed_at')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+
+        return view('reliability.pm-motor-vacuum.history', [
+            'pms' => $pms,
+            'installations' => $installations,
+            'filters' => $filters,
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('export', VacuumMotor::class);
+
+        $today = now()->startOfDay();
+        $motors = VacuumMotor::query()->with('latestPm')->orderBy('next_pm_date')->orderBy('motor_no')->get();
+
+        $headers = [
+            'No. Motor Vacuum',
+            'Lokasi Pemasangan (No. Mesin)',
+            'Status Motor',
+            'Last PM Date',
+            'Next PM Date',
+            'PM Status',
+            'Remaining Time',
+        ];
+
+        $rows = $motors->map(fn (VacuumMotor $m) => [
+            $m->motor_no,
+            $m->machine_no ?? '-',
+            $m->status,
+            $m->last_pm_date?->format('Y-m-d') ?? '-',
+            $m->status === VacuumMotor::STATUS_OFF ? '-' : ($m->next_pm_date?->format('Y-m-d') ?? '-'),
+            $m->pmStatus($today) ?? '-',
+            $m->remainingTimeLabel($today),
+        ]);
+
+        return $this->streamXlsx('pm-motor-vacuum-' . now()->format('Y-m-d') . '.xlsx', $headers, $rows);
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $this->authorize('import', VacuumMotor::class);
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx'],
+        ]);
+
+        $rows = (new XlsxReader)->load($request->file('file')->getRealPath())->getActiveSheet()->toArray(null, true, true, false);
+        $header = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($rows) ?? []);
+
+        $findCol = function (array $candidates) use ($header): ?int {
+            foreach ($candidates as $cand) {
+                $idx = array_search(strtolower($cand), $header, true);
+                if ($idx !== false) {
+                    return $idx;
+                }
+            }
+
+            return null;
+        };
+
+        $colMotor = $findCol(['no. motor vacuum', 'no motor vacuum', 'motor_no', 'no. motor', 'no motor']);
+        $colMachine = $findCol(['no. mesin', 'no mesin', 'machine_no', 'lokasi', 'lokasi pemasangan']);
+        $colLastPm = $findCol(['last pm date', 'last_pm_date', 'last pm']);
+        $colStatus = $findCol(['status motor', 'status']);
+
+        if ($colMotor === null || $colStatus === null) {
+            return redirect()->route('reliability.pm-motor-vacuum.index')
+                ->withErrors(['file' => 'Format kolom Excel tidak sesuai. Kolom wajib: No. Motor Vacuum, Status Motor.']);
+        }
+
+        $imported = 0;
+        DB::transaction(function () use ($rows, $colMotor, $colMachine, $colLastPm, $colStatus, $request, &$imported) {
+            foreach ($rows as $row) {
+                $motorNo = trim((string) ($row[$colMotor] ?? ''));
+                if ($motorNo === '') {
+                    continue;
+                }
+
+                $statusRaw = strtoupper(trim((string) ($row[$colStatus] ?? 'RUNNING')));
+                $status = in_array($statusRaw, VacuumMotor::STATUSES, true) ? $statusRaw : VacuumMotor::STATUS_RUNNING;
+
+                $machineNo = $colMachine !== null ? trim((string) ($row[$colMachine] ?? '')) : null;
+                $machineNo = $machineNo === '' || $machineNo === '-' ? null : $machineNo;
+
+                $lastPmDate = null;
+                if ($colLastPm !== null && ! empty($row[$colLastPm])) {
+                    $rawDate = $row[$colLastPm];
+                    if (is_numeric($rawDate)) {
+                        $lastPmDate = Carbon::instance(ExcelDate::excelToDateTimeObject((float) $rawDate));
+                    } else {
+                        $lastPmDate = Carbon::parse((string) $rawDate);
+                    }
+                }
+
+                $nextPmDate = ($status !== VacuumMotor::STATUS_OFF && $lastPmDate)
+                    ? VacuumMotor::calculateNextPmDate($lastPmDate)
+                    : null;
+
+                $motor = VacuumMotor::updateOrCreate(
+                    ['motor_no' => $motorNo],
+                    [
+                        'machine_no' => $machineNo,
+                        'status' => $status,
+                        'last_pm_date' => $lastPmDate?->toDateString(),
+                        'next_pm_date' => $nextPmDate?->toDateString(),
+                    ]
+                );
+
+                if ($machineNo && ! $motor->installations()->exists()) {
+                    VacuumMotorInstallation::create([
+                        'motor_id' => $motor->id,
+                        'machine_no' => $machineNo,
+                        'installed_at' => ($lastPmDate ?? now())->toDateString(),
+                        'action_type' => VacuumMotorInstallation::ACTION_INITIAL,
+                        'performed_by' => $request->user()?->id,
+                        'notes' => 'Initial import database motor',
+                    ]);
+                }
+
+                $imported++;
+            }
+        });
+
+        return redirect()
+            ->route('reliability.pm-motor-vacuum.index')
+            ->with('status', "Berhasil mengimpor {$imported} data motor vacuum.");
+    }
+}

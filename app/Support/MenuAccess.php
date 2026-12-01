@@ -48,6 +48,7 @@ class MenuAccess
             SidebarMenu::Signatories->value => $can(PermissionName::ViewCertificates) && ! $isGuest,
             SidebarMenu::DevelopmentPlans->value => $can(PermissionName::ViewDevelopmentPlans),
             SidebarMenu::Lototo->value => $can(PermissionName::ViewSafety),
+            SidebarMenu::PmMotorVacuum->value => ! $isGuest,
             SidebarMenu::Reports->value => $can(PermissionName::ViewReports),
             SidebarMenu::News->value => $can(PermissionName::ManageNews),
             SidebarMenu::Help->value => true,

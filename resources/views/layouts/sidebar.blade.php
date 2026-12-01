@@ -20,6 +20,7 @@ $recertificationActive = request()->routeIs('certificates.recertification');
 $signatoriesActive = request()->routeIs('signatories.*');
 $developmentPlansActive = request()->routeIs('development-plans.*');
 $lototoActive = request()->routeIs('safety.lototo.*');
+$pmMotorVacuumActive = request()->routeIs('reliability.pm-motor-vacuum.*');
 $reportsActive = request()->routeIs('reports.*');
 $userManagementActive = request()->routeIs('admin.users.*');
 $roleManagementActive = request()->routeIs('admin.roles.*');
@@ -70,6 +71,7 @@ $showRecertification = $canViewCertificates && $visible(\App\Enums\SidebarMenu::
 $showSignatories = $canViewCertificates && ! $isGuest && $visible(\App\Enums\SidebarMenu::Signatories);
 $showDevelopmentPlans = $canViewDevelopmentPlans && $visible(\App\Enums\SidebarMenu::DevelopmentPlans);
 $showLototo = $canViewSafety && $visible(\App\Enums\SidebarMenu::Lototo);
+$showPmMotorVacuum = ! $isGuest && $visible(\App\Enums\SidebarMenu::PmMotorVacuum);
 $showReports = $canViewReports && $visible(\App\Enums\SidebarMenu::Reports);
 $showNews = $canManageNews && $visible(\App\Enums\SidebarMenu::News);
 $showHelp = $visible(\App\Enums\SidebarMenu::Help);
@@ -81,6 +83,7 @@ $showOrganizationSection = $showEmployees || $showOrgChart || $showQrCodes || $s
 $showCompetencySection = $showJobDescriptions || $showSkills || $showSkillMatrix || $showCompetencyGap;
 $showTrainingSection = $showTrainingManagement || $showTrainingCalendar || $showTrainingRecords || $showCertificates || $showRecertification || $showSignatories || $showDevelopmentPlans;
 $showSafetySection = $showLototo;
+$showReliabilitySection = $showPmMotorVacuum;
 $showInsightsSection = $showReports || $canManageUsers || $canManageSettings || $showNews;
 
 // Each collapsible group starts open automatically when the current page
@@ -91,6 +94,7 @@ $trainingSectionActive = $trainingManagementActive || $trainingCalendarActive ||
     || $certificatesActive || $recertificationActive || $signatoriesActive || $developmentPlansActive;
 $taskSectionActive = $myTaskActive || $shiftCommActive;
 $safetySectionActive = $lototoActive;
+$reliabilitySectionActive = $pmMotorVacuumActive;
 $insightsSectionActive = request()->routeIs('admin.menu-visibility.*') || $reportsActive || $userManagementActive || $roleManagementActive || $auditLogActive || $settingsActive || $newsActive;
 $groupIcons = [
     'Task' => 'M9 12.75L11.25 15 15 9.75M6 4.5h12A1.5 1.5 0 0119.5 6v12a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V6A1.5 1.5 0 016 4.5z',
@@ -98,6 +102,7 @@ $groupIcons = [
     'Competency' => 'M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342',
     'Training & Development' => 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5',
     'Safety' => 'M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z',
+    'Reliability' => 'M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.014a3.375 3.375 0 013.375 3.375c0 .174-.024.35-.014.523M11.42 15.17l1.008-1.24',
     'Insights & System' => 'M3 13.5l3-3m0 0l3 3m-3-3v9m6-9l3-3m0 0l3 3m-3-3v12',
 ];
 
@@ -260,6 +265,16 @@ $mobile = $mobile ?? false;
                 @if ($showLototo)
                     <x-nav-item :href="route('safety.lototo.index')" :active="$lototoActive" icon="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z">
                         LOTOTO
+                    </x-nav-item>
+                @endif
+            </x-nav-group>
+        @endif
+
+        @if ($showReliabilitySection)
+            <x-nav-group label="Reliability" :icon="$groupIcons['Reliability']" :active="$reliabilitySectionActive">
+                @if ($showPmMotorVacuum)
+                    <x-nav-item :href="route('reliability.pm-motor-vacuum.index')" :active="$pmMotorVacuumActive" icon="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.014a3.375 3.375 0 013.375 3.375c0 .174-.024.35-.014.523M11.42 15.17l1.008-1.24">
+                        PM MOTOR VACUUM
                     </x-nav-item>
                 @endif
             </x-nav-group>
