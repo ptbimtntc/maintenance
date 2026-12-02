@@ -69,7 +69,7 @@
                                 <td class="px-3 py-2">{{ $pm->reinstall_date?->format('d M Y') ?? '-' }}</td>
                                 <td class="px-3 py-2 font-semibold">{{ $pm->pm_result_status ?? $pm->status }}</td>
                                 <td class="px-3 py-2">{{ $pm->technician_name ?? '-' }}</td>
-                                <td class="px-3 py-2 text-right">Rp {{ number_format($pm->totalCost(), 0, ',', '.') }}</td>
+                                <td class="px-3 py-2 text-right font-semibold">{{ number_format($pm->totalCost(), 2) }}</td>
                             </tr>
                         @empty
                             <tr>

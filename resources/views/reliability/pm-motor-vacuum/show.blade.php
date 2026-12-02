@@ -4,12 +4,18 @@ $activePm = $motor->activePm;
 $awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Models\VacuumMotorPm::STATUS_COMPLETED && $motor->latestPm->reinstall_date === null
     ? $motor->latestPm
     : null;
+$partsPayload = $parts->map(fn ($p) => [
+    'id' => $p->id,
+    'code' => $p->part_code ?? '',
+    'name' => $p->part_name,
+    'price' => (float) $p->unit_price,
+])->values();
 @endphp
 
 <x-app-layout>
     <x-slot name="header">Detail Motor Vacuum — {{ $motor->motor_no }}</x-slot>
 
-    <div class="max-w-5xl space-y-6">
+    <div class="max-w-6xl space-y-6">
         <div class="flex items-center justify-between gap-3">
             <a href="{{ route('reliability.pm-motor-vacuum.index') }}" class="text-sm text-neutral-600 hover:underline">&larr; Kembali ke Dashboard PM Motor Vacuum</a>
             <a href="{{ route('reliability.pm-motor-vacuum.history', ['motor_no' => $motor->motor_no]) }}" class="text-sm font-medium text-brand-700 hover:underline">Lihat di Laporan Histori &rarr;</a>
@@ -96,7 +102,7 @@ $awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Mod
                                     <option value="">-- Pilih Motor SPARE --</option>
                                     @foreach ($spareMotors as $sp)
                                         <option value="{{ $sp->id }}" @selected(old('replacement_motor_id') == $sp->id)>
-                                            {{ $sp->motor_no }} (Next PM: {{ $sp->next_pm_date?->format('d M Y') ?? '-' }})
+                                            {{ $sp->motor_no }} {{ $sp->machine_no ? "({$sp->machine_no})" : '' }} (Next PM: {{ $sp->next_pm_date?->format('d M Y') ?? '-' }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -121,74 +127,192 @@ $awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Mod
                 </div>
             @endif
 
-            {{-- Form Penyelesaian PM di Workshop --}}
+            {{-- Form Penyelesaian PM di Workshop: Checklist Digital + Part Replacement --}}
             @if ($activePm)
                 <div class="rounded-lg border border-brand-200 bg-white p-6 shadow-md">
-                    <h2 class="mb-1 text-base font-semibold text-neutral-900">Penyelesaian PM di Workshop (Order: {{ $activePm->order_number }})</h2>
-                    <p class="mb-4 text-xs text-neutral-500">
-                        Dilepas dari mesin <strong>{{ $activePm->origin_machine_no }}</strong> pada {{ $activePm->removal_date?->format('d M Y') }}, digantikan oleh <strong>{{ $activePm->replacementMotor?->motor_no ?? '-' }}</strong>.
-                    </p>
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+                        <div>
+                            <h2 class="text-base font-bold uppercase text-neutral-900">PREVENTIVE MAINTENANCE CHECK LIST MOTOR VACUUM</h2>
+                            <p class="text-xs text-neutral-500">Order Number: <strong>{{ $activePm->order_number }}</strong> | Mesin Asal: <strong>{{ $activePm->origin_machine_no }}</strong> | Digantikan Oleh: <strong>{{ $activePm->replacementMotor?->motor_no ?? '-' }}</strong></p>
+                        </div>
+                        <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">PM Periode: 30 W</span>
+                    </div>
 
-                    <form method="POST" action="{{ route('reliability.pm-motor-vacuum.pms.complete', [$motor, $activePm]) }}" class="space-y-5">
+                    <form method="POST" action="{{ route('reliability.pm-motor-vacuum.pms.complete', [$motor, $activePm]) }}" class="space-y-6">
                         @csrf
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-4 rounded-md bg-neutral-50 p-4 text-sm sm:grid-cols-4">
                             <div>
-                                <x-input-label for="pm_completed_date" value="Tanggal Selesai PM" />
-                                <x-text-input id="pm_completed_date" name="pm_completed_date" type="date" class="mt-1 block w-full" value="{{ old('pm_completed_date', now()->toDateString()) }}" required />
+                                <span class="block text-[11px] font-medium uppercase text-neutral-500">Name (PIC)</span>
+                                <span class="font-semibold text-neutral-900">{{ auth()->user()->name }}</span>
+                                <p class="text-[10px] text-neutral-400">Mohon tidak menggunakan inisial</p>
                             </div>
                             <div>
-                                <x-input-label for="complete_notes" value="Catatan Pengerjaan PM" />
-                                <x-text-input id="complete_notes" name="notes" type="text" class="mt-1 block w-full" value="{{ old('notes', $activePm->notes) }}" />
+                                <x-input-label for="pm_completed_date" value="Tgl PM Actual" />
+                                <x-text-input id="pm_completed_date" name="pm_completed_date" type="date" class="mt-1 block w-full text-sm" value="{{ old('pm_completed_date', now()->toDateString()) }}" required />
+                            </div>
+                            <div>
+                                <span class="block text-[11px] font-medium uppercase text-neutral-500">Machine</span>
+                                <span class="font-semibold text-neutral-900">{{ $activePm->origin_machine_no }}</span>
+                            </div>
+                            <div>
+                                <span class="block text-[11px] font-medium uppercase text-neutral-500">No Vacuum</span>
+                                <span class="font-semibold text-neutral-900">{{ $motor->motor_no }}</span>
                             </div>
                         </div>
 
-                        {{-- Checklist Digital Section --}}
-                        <div class="rounded-md border border-neutral-200 p-4">
-                            <h3 class="mb-2 text-sm font-semibold text-neutral-800">Checklist Digital PM</h3>
-                            @if ($checklistItems->isEmpty())
-                                <p class="text-xs text-neutral-500">Item checklist digital belum tersedia. Menunggu gambar checklist PM Motor Vacuum untuk dikonfigurasi.</p>
-                            @else
-                                <div class="space-y-2">
+                        {{-- Checklist Digital Table matching Excel layout --}}
+                        <div class="overflow-x-auto rounded-md border border-neutral-200">
+                            <table class="min-w-full divide-y divide-neutral-200 text-sm">
+                                <thead class="bg-neutral-100 text-left text-xs font-semibold uppercase text-neutral-600">
+                                    <tr>
+                                        <th rowspan="2" class="border-r border-neutral-200 px-3 py-2">Pos</th>
+                                        <th rowspan="2" class="border-r border-neutral-200 px-3 py-2">Item</th>
+                                        <th rowspan="2" class="border-r border-neutral-200 px-3 py-2">Specification</th>
+                                        <th colspan="4" class="border-r border-neutral-200 px-3 py-1.5 text-center">How to Check</th>
+                                        <th rowspan="2" class="px-3 py-2">Remark</th>
+                                    </tr>
+                                    <tr class="bg-neutral-50 text-center text-[11px]">
+                                        <th class="border-r border-neutral-200 px-2 py-1">Clean</th>
+                                        <th class="border-r border-neutral-200 px-2 py-1">Check</th>
+                                        <th class="border-r border-neutral-200 px-2 py-1">Lub.</th>
+                                        <th class="border-r border-neutral-200 px-2 py-1">Repl</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-neutral-100">
+                                    @php $lastSection = null; @endphp
                                     @foreach ($checklistItems as $item)
-                                        <div class="flex flex-wrap items-center gap-3 border-b border-neutral-100 pb-2 text-sm">
-                                            <label class="flex items-center gap-2 font-medium text-neutral-800">
-                                                <input type="checkbox" name="checklist[{{ $item->id }}][is_checked]" value="1" class="rounded border-neutral-300 text-brand-600 focus:ring-brand-500">
-                                                <span>{{ $item->item_name }}</span>
-                                            </label>
-                                            @if ($item->requires_input)
-                                                <input type="text" name="checklist[{{ $item->id }}][inspection_result]" placeholder="Hasil pemeriksaan" class="rounded-md border-neutral-300 text-xs">
-                                            @endif
-                                            <input type="text" name="checklist[{{ $item->id }}][notes]" placeholder="Catatan" class="flex-1 rounded-md border-neutral-300 text-xs">
-                                        </div>
+                                        <tr class="hover:bg-neutral-50">
+                                            <td class="border-r border-neutral-100 px-3 py-2 font-semibold text-neutral-700 whitespace-nowrap">
+                                                {{ $lastSection !== $item->section ? $item->section : '' }}
+                                                @php $lastSection = $item->section; @endphp
+                                            </td>
+                                            <td class="border-r border-neutral-100 px-3 py-2 font-medium text-neutral-900 whitespace-nowrap">{{ $item->item_name }}</td>
+                                            <td class="border-r border-neutral-100 px-3 py-2 text-neutral-600">{{ $item->standard ?: '-' }}</td>
+                                            @foreach (['clean_checked' => $item->has_clean, 'check_checked' => $item->has_check, 'lub_checked' => $item->has_lub, 'repl_checked' => $item->has_repl] as $field => $enabled)
+                                                <td class="border-r border-neutral-100 px-2 py-2 text-center">
+                                                    @if ($enabled || (! $item->has_clean && ! $item->has_check && ! $item->has_lub && ! $item->has_repl && $field === 'check_checked'))
+                                                        <label class="inline-flex cursor-pointer items-center justify-center" x-data="{ checked: {{ old("checklist.{$item->id}.{$field}") ? 'true' : 'false' }} }">
+                                                            <input type="checkbox"
+                                                                   name="checklist[{{ $item->id }}][{{ $field }}]"
+                                                                   value="1"
+                                                                   x-model="checked"
+                                                                   class="sr-only">
+                                                            <span class="flex h-6 w-6 items-center justify-center rounded border text-sm font-bold transition"
+                                                                  :class="checked ? 'border-success-600 bg-success-600 text-white' : 'border-neutral-400 bg-white text-transparent hover:border-brand-500'">
+                                                                ✓
+                                                            </span>
+                                                        </label>
+                                                    @else
+                                                        <span class="text-neutral-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                            <td class="px-3 py-2">
+                                                <input type="text" name="checklist[{{ $item->id }}][notes]" value="{{ old("checklist.{$item->id}.notes") }}" placeholder="Remark..." class="w-full rounded border-neutral-300 text-xs">
+                                            </td>
+                                        </tr>
                                     @endforeach
-                                </div>
-                            @endif
+                                </tbody>
+                            </table>
                         </div>
 
-                        {{-- Part Usage & Cost Monitoring Section --}}
-                        <div class="rounded-md border border-neutral-200 p-4">
-                            <h3 class="mb-2 text-sm font-semibold text-neutral-800">Penggunaan Part &amp; Cost Monitoring</h3>
-                            @if ($parts->isEmpty())
-                                <p class="text-xs text-neutral-500">Database part dan harga belum tersedia. Menunggu daftar part dan harga resmi.</p>
-                            @else
-                                <div class="space-y-2">
-                                    @for ($i = 0; $i < 3; $i++)
-                                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                            <select name="parts[{{ $i }}][part_id]" class="rounded-md border-neutral-300 text-sm">
-                                                <option value="">-- Pilih Part --</option>
-                                                @foreach ($parts as $part)
-                                                    <option value="{{ $part->id }}">{{ $part->part_name }} (Rp {{ number_format($part->unit_price, 0, ',', '.') }})</option>
-                                                @endforeach
-                                            </select>
-                                            <x-text-input type="number" step="0.01" min="0.01" name="parts[{{ $i }}][quantity]" placeholder="Qty" class="text-sm" />
-                                        </div>
-                                    @endfor
+                        {{-- Footer fields matching Excel checklist --}}
+                        <div class="grid grid-cols-1 gap-4 rounded-md border border-neutral-200 bg-neutral-50 p-4 sm:grid-cols-4">
+                            <div class="sm:col-span-2">
+                                <x-input-label for="checklist_comment" value="COMMENT" />
+                                <textarea id="checklist_comment" name="checklist_comment" rows="2" class="mt-1 block w-full rounded-md border-neutral-300 text-sm">{{ old('checklist_comment') }}</textarea>
+                            </div>
+                            <div>
+                                <x-input-label for="pressure_before_mbar" value="Pressure Vacuum Before (Mbar)" />
+                                <x-text-input id="pressure_before_mbar" name="pressure_before_mbar" type="text" class="mt-1 block w-full text-sm" value="{{ old('pressure_before_mbar') }}" placeholder="... Mbar" />
+                                <x-input-label for="pressure_after_mbar" value="Pressure Vacuum After (Mbar)" class="mt-2" />
+                                <x-text-input id="pressure_after_mbar" name="pressure_after_mbar" type="text" class="mt-1 block w-full text-sm" value="{{ old('pressure_after_mbar') }}" placeholder="... Mbar" />
+                            </div>
+                            <div>
+                                <x-input-label for="motor_rotation_ok" value="Putaran Motor tidak terbalik" />
+                                <select id="motor_rotation_ok" name="motor_rotation_ok" class="mt-1 block w-full rounded-md border-neutral-300 text-sm">
+                                    <option value="OK (Tidak Terbalik)" @selected(old('motor_rotation_ok') === 'OK (Tidak Terbalik)')>OK (Tidak Terbalik)</option>
+                                    <option value="Perlu Perbaikan" @selected(old('motor_rotation_ok') === 'Perlu Perbaikan')>Perlu Perbaikan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {{-- Part Replacement & Cost Monitoring (Dynamic Alpine Rows) --}}
+                        <div class="rounded-md border border-neutral-200 p-4"
+                             x-data="{
+                                 partsList: {{ \Illuminate\Support\Js::from($partsPayload) }},
+                                 rows: [{ part_id: '', part_code: '', unit_price: 0, quantity: 1 }],
+                                 addRow() { this.rows.push({ part_id: '', part_code: '', unit_price: 0, quantity: 1 }); },
+                                 removeRow(i) { this.rows.splice(i, 1); },
+                                 onPartChange(row) {
+                                     const found = this.partsList.find(p => String(p.id) === String(row.part_id));
+                                     row.part_code = found ? found.code : '';
+                                     row.unit_price = found ? Number(found.price) : 0;
+                                 },
+                                 subtotal(row) {
+                                     if (!row.part_id || !row.quantity) return 0;
+                                     return Number(row.quantity) * Number(row.unit_price);
+                                 },
+                                 totalCost() {
+                                     return this.rows.reduce((sum, r) => sum + this.subtotal(r), 0);
+                                 }
+                             }">
+                            <div class="mb-3 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-neutral-900">Part Replacement &amp; Cost Monitoring</h3>
+                                    <p class="text-xs text-neutral-500">Pilih part dari Master Data; kode part, harga satuan, subtotal, dan total biaya PM terhitung otomatis.</p>
                                 </div>
-                            @endif
+                                <button type="button" @click="addRow()" class="rounded-md border border-brand-300 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100">+ Tambah Part</button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-neutral-200 text-sm">
+                                    <thead class="bg-neutral-50 text-left text-xs font-semibold uppercase text-neutral-500">
+                                        <tr>
+                                            <th class="px-2 py-2">Nama Part</th>
+                                            <th class="px-2 py-2">Kode Part</th>
+                                            <th class="px-2 py-2 text-right">Unit Price</th>
+                                            <th class="px-2 py-2 text-right">Quantity</th>
+                                            <th class="px-2 py-2 text-right">Subtotal</th>
+                                            <th class="px-2 py-2"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-neutral-100">
+                                        <template x-for="(row, index) in rows" :key="index">
+                                            <tr>
+                                                <td class="px-2 py-2">
+                                                    <select :name="'parts[' + index + '][part_id]'" x-model="row.part_id" @change="onPartChange(row)" class="w-full min-w-[220px] rounded-md border-neutral-300 text-xs">
+                                                        <option value="">-- Pilih Part (Opsional) --</option>
+                                                        <template x-for="p in partsList" :key="p.id">
+                                                            <option :value="p.id" x-text="p.name"></option>
+                                                        </template>
+                                                    </select>
+                                                </td>
+                                                <td class="px-2 py-2 text-xs text-neutral-600" x-text="row.part_code || '-'"></td>
+                                                <td class="px-2 py-2 text-right text-xs text-neutral-700" x-text="row.unit_price.toFixed(2)"></td>
+                                                <td class="px-2 py-2 text-right">
+                                                    <input type="number" step="0.01" min="0.01" :name="'parts[' + index + '][quantity]'" x-model="row.quantity" class="w-20 rounded-md border-neutral-300 text-right text-xs">
+                                                </td>
+                                                <td class="px-2 py-2 text-right text-xs font-semibold text-neutral-900" x-text="subtotal(row).toFixed(2)"></td>
+                                                <td class="px-2 py-2 text-right">
+                                                    <button type="button" @click="removeRow(index)" x-show="rows.length > 1" class="text-xs text-danger-600 hover:underline">Hapus</button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="border-t border-neutral-300 bg-neutral-50 font-semibold">
+                                            <td colspan="4" class="px-2 py-2 text-right text-xs uppercase text-neutral-600">Total PM Cost</td>
+                                            <td class="px-2 py-2 text-right text-sm text-brand-700" x-text="totalCost().toFixed(2)"></td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
                         </div>
 
                         <div class="flex justify-end">
-                            <x-primary-button type="submit">Selesaikan PM</x-primary-button>
+                            <x-primary-button type="submit">Selesaikan PM &amp; Simpan Checklist</x-primary-button>
                         </div>
                     </form>
                 </div>
@@ -206,7 +330,7 @@ $awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Mod
                         @csrf
                         <div>
                             <x-input-label for="reinstall_machine_no" value="No. Mesin Tujuan" />
-                            <x-text-input id="reinstall_machine_no" name="reinstall_machine_no" type="text" class="mt-1 block w-full" value="{{ old('reinstall_machine_no') }}" placeholder="Contoh: MC-01" required />
+                            <x-text-input id="reinstall_machine_no" name="reinstall_machine_no" type="text" class="mt-1 block w-full" value="{{ old('reinstall_machine_no') }}" placeholder="Contoh: 9534" required />
                         </div>
                         <div>
                             <x-input-label for="reinstall_date" value="Tanggal Instalasi" />
@@ -220,44 +344,110 @@ $awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Mod
             @endif
         @endcan
 
-        {{-- PM History for this Motor --}}
+        {{-- PM History for this Motor (with expandable Checklist & Part Snapshot) --}}
         <div class="rounded-lg border border-neutral-200 bg-white p-6 shadow-md">
             <h2 class="mb-3 text-base font-semibold text-neutral-900">Histori PM Motor {{ $motor->motor_no }}</h2>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-neutral-200 text-sm">
-                    <thead class="bg-neutral-50 text-left text-xs font-semibold uppercase text-neutral-500">
-                        <tr>
-                            <th class="px-3 py-2">Order No.</th>
-                            <th class="px-3 py-2">Mesin Asal</th>
-                            <th class="px-3 py-2">Motor Pengganti</th>
-                            <th class="px-3 py-2">Tgl Lepas</th>
-                            <th class="px-3 py-2">Tgl Selesai PM</th>
-                            <th class="px-3 py-2">Tgl Re-Instal</th>
-                            <th class="px-3 py-2">Status Hasil</th>
-                            <th class="px-3 py-2">Teknisi</th>
-                            <th class="px-3 py-2 text-right">Total Cost</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-neutral-100">
-                        @forelse ($motor->pms as $pm)
-                            <tr>
-                                <td class="px-3 py-2 font-medium">{{ $pm->order_number }}</td>
-                                <td class="px-3 py-2">{{ $pm->origin_machine_no ?: '-' }}</td>
-                                <td class="px-3 py-2">{{ $pm->replacementMotor?->motor_no ?? '-' }}</td>
-                                <td class="px-3 py-2">{{ $pm->removal_date?->format('d M Y') ?? '-' }}</td>
-                                <td class="px-3 py-2">{{ $pm->pm_completed_date?->format('d M Y') ?? '-' }}</td>
-                                <td class="px-3 py-2">{{ $pm->reinstall_date?->format('d M Y') ?? '-' }} {{ $pm->reinstall_machine_no ? "({$pm->reinstall_machine_no})" : '' }}</td>
-                                <td class="px-3 py-2 font-semibold">{{ $pm->pm_result_status ?? $pm->status }}</td>
-                                <td class="px-3 py-2">{{ $pm->technician_name ?? '-' }}</td>
-                                <td class="px-3 py-2 text-right">Rp {{ number_format($pm->totalCost(), 0, ',', '.') }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="9" class="px-3 py-6 text-center text-neutral-500">Belum ada histori PM untuk motor ini.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="space-y-3">
+                @forelse ($motor->pms as $pm)
+                    <div x-data="{ open: false }" class="rounded-md border border-neutral-200">
+                        <div class="flex flex-wrap items-center justify-between gap-3 bg-neutral-50 px-4 py-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-4">
+                                <span class="font-semibold text-neutral-900">Order: {{ $pm->order_number }}</span>
+                                <span class="text-neutral-600">Tgl Selesai: {{ $pm->pm_completed_date?->format('d M Y') ?? '-' }}</span>
+                                <span class="text-neutral-600">Mesin: {{ $pm->origin_machine_no ?: '-' }} &rarr; {{ $pm->reinstall_machine_no ?: 'Workshop' }}</span>
+                                <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{{ $pm->pm_result_status ?? $pm->status }}</span>
+                                <span class="text-neutral-600">PIC: {{ $pm->technician_name ?? '-' }}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="font-semibold text-neutral-900">Total Cost: {{ number_format($pm->totalCost(), 2) }}</span>
+                                <button type="button" @click="open = !open" class="rounded border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100">
+                                    <span x-text="open ? 'Tutup Detail' : 'Lihat Checklist & Part'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div x-show="open" x-cloak class="space-y-4 border-t border-neutral-200 p-4 text-xs">
+                            {{-- Historical Checklist Snapshot --}}
+                            <div>
+                                <h4 class="mb-2 font-semibold uppercase text-neutral-700">Histori Checklist PM</h4>
+                                @if ($pm->checklistResults->isEmpty())
+                                    <p class="text-neutral-500">Tidak ada detail checklist tersimpan (atau telah diarsipkan/dihapus).</p>
+                                @else
+                                    <div class="overflow-x-auto rounded border border-neutral-200">
+                                        <table class="min-w-full divide-y divide-neutral-200">
+                                            <thead class="bg-neutral-50 text-left font-semibold text-neutral-600">
+                                                <tr>
+                                                    <th class="px-2 py-1.5">Pos</th>
+                                                    <th class="px-2 py-1.5">Item</th>
+                                                    <th class="px-2 py-1.5">Specification</th>
+                                                    <th class="px-2 py-1.5 text-center">Clean</th>
+                                                    <th class="px-2 py-1.5 text-center">Check</th>
+                                                    <th class="px-2 py-1.5 text-center">Lub.</th>
+                                                    <th class="px-2 py-1.5 text-center">Repl</th>
+                                                    <th class="px-2 py-1.5">Remark</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-neutral-100">
+                                                @foreach ($pm->checklistResults as $res)
+                                                    <tr>
+                                                        <td class="px-2 py-1.5 font-medium">{{ $res->section_snapshot ?? $res->item?->section }}</td>
+                                                        <td class="px-2 py-1.5">{{ $res->item_name_snapshot ?? $res->item?->item_name }}</td>
+                                                        <td class="px-2 py-1.5 text-neutral-600">{{ $res->standard_snapshot ?? $res->item?->standard }}</td>
+                                                        <td class="px-2 py-1.5 text-center font-bold text-success-700">{{ $res->clean_checked ? '✓' : '-' }}</td>
+                                                        <td class="px-2 py-1.5 text-center font-bold text-success-700">{{ $res->check_checked ? '✓' : '-' }}</td>
+                                                        <td class="px-2 py-1.5 text-center font-bold text-success-700">{{ $res->lub_checked ? '✓' : '-' }}</td>
+                                                        <td class="px-2 py-1.5 text-center font-bold text-success-700">{{ $res->repl_checked ? '✓' : '-' }}</td>
+                                                        <td class="px-2 py-1.5">{{ $res->notes ?: '-' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                                <div class="mt-2 grid grid-cols-1 gap-2 text-neutral-600 sm:grid-cols-3">
+                                    <div><strong>Comment:</strong> {{ $pm->checklist_comment ?: '-' }}</div>
+                                    <div><strong>Pressure (Before / After):</strong> {{ $pm->pressure_before_mbar ?: '-' }} / {{ $pm->pressure_after_mbar ?: '-' }} Mbar</div>
+                                    <div><strong>Putaran Motor:</strong> {{ $pm->motor_rotation_ok ?: '-' }}</div>
+                                </div>
+                            </div>
+
+                            {{-- Historical Part Replacement Snapshot --}}
+                            <div>
+                                <h4 class="mb-2 font-semibold uppercase text-neutral-700">Part yang Diganti (Snapshot Harga Saat Transaksi)</h4>
+                                @if ($pm->partUsages->isEmpty())
+                                    <p class="text-neutral-500">Tidak ada penggantian part pada PM ini.</p>
+                                @else
+                                    <div class="overflow-x-auto rounded border border-neutral-200">
+                                        <table class="min-w-full divide-y divide-neutral-200">
+                                            <thead class="bg-neutral-50 text-left font-semibold text-neutral-600">
+                                                <tr>
+                                                    <th class="px-2 py-1.5">Kode Part</th>
+                                                    <th class="px-2 py-1.5">Nama Part</th>
+                                                    <th class="px-2 py-1.5 text-right">Qty</th>
+                                                    <th class="px-2 py-1.5 text-right">Unit Price</th>
+                                                    <th class="px-2 py-1.5 text-right">Subtotal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-neutral-100">
+                                                @foreach ($pm->partUsages as $usage)
+                                                    <tr>
+                                                        <td class="px-2 py-1.5">{{ $usage->part_code ?: '-' }}</td>
+                                                        <td class="px-2 py-1.5 font-medium">{{ $usage->part_name }}</td>
+                                                        <td class="px-2 py-1.5 text-right">{{ number_format($usage->quantity, 2) }}</td>
+                                                        <td class="px-2 py-1.5 text-right">{{ number_format($usage->unit_price, 2) }}</td>
+                                                        <td class="px-2 py-1.5 text-right font-semibold">{{ number_format($usage->subtotal, 2) }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="py-6 text-center text-sm text-neutral-500">Belum ada histori PM untuk motor ini.</p>
+                @endforelse
             </div>
         </div>
 

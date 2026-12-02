@@ -1,0 +1,460 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Setting;
+use App\Models\VacuumMotorPm;
+use App\Models\VacuumPart;
+use App\Models\VacuumPmChecklistArchive;
+use App\Models\VacuumPmChecklistItem;
+use App\Models\VacuumPmChecklistResult;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+
+class ReliabilityMasterDataController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $tab = $request->string('tab', 'checklist')->toString();
+        $retentionDays = VacuumMotorPm::checklistRetentionDays();
+        $cutoffDate = now()->subDays($retentionDays);
+
+        $checklistItems = VacuumPmChecklistItem::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $parts = VacuumPart::query()
+            ->orderBy('part_name')
+            ->get();
+
+        $expiredUnarchivedCount = VacuumPmChecklistResult::query()
+            ->whereNull('archived_at')
+            ->where('created_at', '<', $cutoffDate)
+            ->distinct('pm_record_id')
+            ->count('pm_record_id');
+
+        $archivedDeletableCount = VacuumPmChecklistResult::query()
+            ->whereNotNull('archived_at')
+            ->where('created_at', '<', $cutoffDate)
+            ->count();
+
+        $archives = VacuumPmChecklistArchive::query()
+            ->orderByDesc('archived_at')
+            ->limit(50)
+            ->get();
+
+        return view('reliability.master-data.index', [
+            'tab' => $tab,
+            'checklistItems' => $checklistItems,
+            'parts' => $parts,
+            'retentionDays' => $retentionDays,
+            'expiredUnarchivedCount' => $expiredUnarchivedCount,
+            'archivedDeletableCount' => $archivedDeletableCount,
+            'archives' => $archives,
+        ]);
+    }
+
+    public function storeChecklistItem(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'section' => ['required', 'string', 'max:100'],
+            'item_name' => ['required', 'string', 'max:255'],
+            'standard' => ['nullable', 'string', 'max:255'],
+            'has_clean' => ['nullable', 'boolean'],
+            'has_check' => ['nullable', 'boolean'],
+            'has_lub' => ['nullable', 'boolean'],
+            'has_repl' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $maxOrder = (int) VacuumPmChecklistItem::max('sort_order');
+
+        VacuumPmChecklistItem::create([
+            'section' => trim($data['section']),
+            'item_name' => trim($data['item_name']),
+            'standard' => isset($data['standard']) ? trim($data['standard']) : null,
+            'has_clean' => (bool) ($data['has_clean'] ?? false),
+            'has_check' => (bool) ($data['has_check'] ?? false),
+            'has_lub' => (bool) ($data['has_lub'] ?? false),
+            'has_repl' => (bool) ($data['has_repl'] ?? false),
+            'sort_order' => $data['sort_order'] ?? ($maxOrder + 1),
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'checklist'])
+            ->with('status', 'Item checklist berhasil ditambahkan.');
+    }
+
+    public function updateChecklistItem(Request $request, VacuumPmChecklistItem $item): RedirectResponse
+    {
+        $data = $request->validate([
+            'section' => ['required', 'string', 'max:100'],
+            'item_name' => ['required', 'string', 'max:255'],
+            'standard' => ['nullable', 'string', 'max:255'],
+            'has_clean' => ['nullable', 'boolean'],
+            'has_check' => ['nullable', 'boolean'],
+            'has_lub' => ['nullable', 'boolean'],
+            'has_repl' => ['nullable', 'boolean'],
+            'sort_order' => ['required', 'integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $item->update([
+            'section' => trim($data['section']),
+            'item_name' => trim($data['item_name']),
+            'standard' => isset($data['standard']) ? trim($data['standard']) : null,
+            'has_clean' => (bool) ($data['has_clean'] ?? false),
+            'has_check' => (bool) ($data['has_check'] ?? false),
+            'has_lub' => (bool) ($data['has_lub'] ?? false),
+            'has_repl' => (bool) ($data['has_repl'] ?? false),
+            'sort_order' => $data['sort_order'],
+            'is_active' => (bool) ($data['is_active'] ?? true),
+        ]);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'checklist'])
+            ->with('status', 'Item checklist berhasil diperbarui (hanya berlaku untuk transaksi PM berikutnya).');
+    }
+
+    public function destroyChecklistItem(VacuumPmChecklistItem $item): RedirectResponse
+    {
+        // Soft-deactivate if already referenced in historical results, else delete
+        if (VacuumPmChecklistResult::where('checklist_item_id', $item->id)->exists()) {
+            $item->update(['is_active' => false]);
+        } else {
+            $item->delete();
+        }
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'checklist'])
+            ->with('status', 'Item checklist berhasil dihapus/dinonaktifkan.');
+    }
+
+    public function importChecklist(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt'],
+        ]);
+
+        $rows = $this->readSpreadsheetRows($request->file('file')->getRealPath(), $request->file('file')->getClientOriginalExtension());
+        if (empty($rows)) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'checklist'])
+                ->withErrors(['file' => 'File checklist kosong atau tidak terbaca.']);
+        }
+
+        $imported = 0;
+        $order = 1;
+        $currentSection = 'Motor';
+
+        DB::transaction(function () use ($rows, &$imported, &$order, &$currentSection) {
+            foreach ($rows as $row) {
+                $col0 = trim((string) ($row[0] ?? ''));
+                $col1 = trim((string) ($row[1] ?? ''));
+                $col2 = trim((string) ($row[2] ?? ''));
+
+                if ($col1 === '' || strtolower($col1) === 'item' || strtolower($col0) === 'pos') {
+                    continue;
+                }
+
+                // Detect header/footer non-item lines from raw checklist sheet
+                if (str_contains(strtolower($col0), 'preventive') || str_contains(strtolower($col1), 'mohon tidak')) {
+                    continue;
+                }
+
+                if ($col0 !== '') {
+                    $currentSection = $col0;
+                }
+
+                $hasClean = ! empty(trim((string) ($row[3] ?? '')));
+                $hasCheck = ! empty(trim((string) ($row[4] ?? '')));
+                $hasLub = ! empty(trim((string) ($row[5] ?? '')));
+                $hasRepl = ! empty(trim((string) ($row[6] ?? '')));
+
+                // Support boolean CSV format (1/0) as well as Excel box symbol (□)
+                if (is_numeric($row[3] ?? null)) {
+                    $hasClean = (bool) ((int) $row[3]);
+                    $hasCheck = (bool) ((int) ($row[4] ?? 0));
+                    $hasLub = (bool) ((int) ($row[5] ?? 0));
+                    $hasRepl = (bool) ((int) ($row[6] ?? 0));
+                }
+
+                VacuumPmChecklistItem::updateOrCreate(
+                    ['section' => $currentSection, 'item_name' => $col1],
+                    [
+                        'standard' => $col2 !== '' ? $col2 : null,
+                        'has_clean' => $hasClean,
+                        'has_check' => $hasCheck,
+                        'has_lub' => $hasLub,
+                        'has_repl' => $hasRepl,
+                        'sort_order' => $order++,
+                        'is_active' => true,
+                    ]
+                );
+                $imported++;
+            }
+        });
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'checklist'])
+            ->with('status', "Berhasil mengimpor {$imported} item checklist PM.");
+    }
+
+    public function storePart(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'part_code' => ['nullable', 'string', 'max:50', 'unique:vacuum_parts,part_code'],
+            'part_name' => ['required', 'string', 'max:255'],
+            'unit' => ['nullable', 'string', 'max:30'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        VacuumPart::create([
+            'part_code' => ! empty($data['part_code']) ? trim($data['part_code']) : null,
+            'part_name' => trim($data['part_name']),
+            'unit' => ! empty($data['unit']) ? trim($data['unit']) : null,
+            'unit_price' => $data['unit_price'],
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'parts'])
+            ->with('status', 'Master part berhasil ditambahkan.');
+    }
+
+    public function updatePart(Request $request, VacuumPart $part): RedirectResponse
+    {
+        $data = $request->validate([
+            'part_code' => ['nullable', 'string', 'max:50', 'unique:vacuum_parts,part_code,' . $part->id],
+            'part_name' => ['required', 'string', 'max:255'],
+            'unit' => ['nullable', 'string', 'max:30'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $part->update([
+            'part_code' => ! empty($data['part_code']) ? trim($data['part_code']) : null,
+            'part_name' => trim($data['part_name']),
+            'unit' => ! empty($data['unit']) ? trim($data['unit']) : null,
+            'unit_price' => $data['unit_price'],
+            'is_active' => (bool) ($data['is_active'] ?? true),
+        ]);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'parts'])
+            ->with('status', 'Master part & harga berhasil diperbarui (harga baru berlaku untuk transaksi berikutnya).');
+    }
+
+    public function destroyPart(VacuumPart $part): RedirectResponse
+    {
+        $part->delete();
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'parts'])
+            ->with('status', 'Part berhasil dihapus dari Master Data.');
+    }
+
+    public function importParts(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt'],
+        ]);
+
+        $rows = $this->readSpreadsheetRows($request->file('file')->getRealPath(), $request->file('file')->getClientOriginalExtension());
+        $header = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($rows) ?? []);
+
+        $findCol = function (array $candidates) use ($header): ?int {
+            foreach ($candidates as $cand) {
+                $idx = array_search(strtolower($cand), $header, true);
+                if ($idx !== false) {
+                    return $idx;
+                }
+            }
+
+            return null;
+        };
+
+        $colCode = $findCol(['part code', 'part_code', 'kode part', 'code']);
+        $colName = $findCol(['part name', 'part_name', 'nama part', 'name']);
+        $colPrice = $findCol(['unit price', 'unit_price', 'harga', 'price']);
+        $colUnit = $findCol(['unit', 'satuan']);
+
+        if ($colName === null || $colPrice === null) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'parts'])
+                ->withErrors(['file' => 'Format kolom tidak sesuai. Kolom wajib: Part Name, Unit Price (opsional: Part Code, Unit).']);
+        }
+
+        $imported = 0;
+        DB::transaction(function () use ($rows, $colCode, $colName, $colPrice, $colUnit, &$imported) {
+            foreach ($rows as $row) {
+                $name = trim((string) ($row[$colName] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+
+                $code = $colCode !== null ? trim((string) ($row[$colCode] ?? '')) : '';
+                $code = $code !== '' ? $code : null;
+                $unit = $colUnit !== null ? trim((string) ($row[$colUnit] ?? '')) : '';
+                $price = (float) str_replace([',', ' '], ['', ''], (string) ($row[$colPrice] ?? '0'));
+
+                VacuumPart::updateOrCreate(
+                    $code ? ['part_code' => $code] : ['part_name' => $name],
+                    [
+                        'part_name' => $name,
+                        'unit' => $unit !== '' ? $unit : null,
+                        'unit_price' => $price,
+                        'is_active' => true,
+                    ]
+                );
+                $imported++;
+            }
+        });
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'parts'])
+            ->with('status', "Berhasil mengimpor {$imported} data part & harga.");
+    }
+
+    public function updateRetention(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'retention_days' => ['required', 'integer', 'min:1', 'max:3650'],
+        ]);
+
+        Setting::set('vacuum_pm_checklist_retention_days', (string) $data['retention_days']);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'retention'])
+            ->with('status', "Parameter retensi checklist berhasil diperbarui menjadi {$data['retention_days']} hari.");
+    }
+
+    public function archiveChecklists(): RedirectResponse
+    {
+        $retentionDays = VacuumMotorPm::checklistRetentionDays();
+        $cutoff = now()->subDays($retentionDays);
+
+        $pmIds = VacuumPmChecklistResult::query()
+            ->whereNull('archived_at')
+            ->where('created_at', '<', $cutoff)
+            ->distinct()
+            ->pluck('pm_record_id');
+
+        $archivedCount = 0;
+        DB::transaction(function () use ($pmIds, &$archivedCount) {
+            $pms = VacuumMotorPm::with(['motor', 'checklistResults.item'])
+                ->whereIn('id', $pmIds)
+                ->get();
+
+            foreach ($pms as $pm) {
+                $snapshot = $pm->checklistResults->map(fn (VacuumPmChecklistResult $r) => [
+                    'checklist_item_id' => $r->checklist_item_id,
+                    'section' => $r->section_snapshot ?? $r->item?->section,
+                    'item_name' => $r->item_name_snapshot ?? $r->item?->item_name,
+                    'standard' => $r->standard_snapshot ?? $r->item?->standard,
+                    'clean_checked' => $r->clean_checked,
+                    'check_checked' => $r->check_checked,
+                    'lub_checked' => $r->lub_checked,
+                    'repl_checked' => $r->repl_checked,
+                    'is_checked' => $r->is_checked,
+                    'notes' => $r->notes,
+                ])->all();
+
+                VacuumPmChecklistArchive::updateOrCreate(
+                    ['pm_record_id' => $pm->id],
+                    [
+                        'motor_id' => $pm->motor_id,
+                        'motor_no' => $pm->motor?->motor_no ?? '-',
+                        'order_number' => $pm->order_number,
+                        'pm_date' => $pm->pm_completed_date ?? $pm->removal_date,
+                        'checklist_snapshot' => $snapshot,
+                        'archived_at' => now(),
+                        'archived_by' => auth()->id(),
+                    ]
+                );
+
+                VacuumPmChecklistResult::where('pm_record_id', $pm->id)
+                    ->whereNull('archived_at')
+                    ->update(['archived_at' => now()]);
+
+                $archivedCount++;
+            }
+        });
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'retention'])
+            ->with('status', "Berhasil mengarsipkan {$archivedCount} transaksi checklist yang melewati masa retensi ({$retentionDays} hari).");
+    }
+
+    public function purgeArchivedChecklists(): RedirectResponse
+    {
+        $retentionDays = VacuumMotorPm::checklistRetentionDays();
+        $cutoff = now()->subDays($retentionDays);
+
+        $deleted = 0;
+        DB::transaction(function () use ($cutoff, &$deleted) {
+            $pmIds = VacuumPmChecklistResult::query()
+                ->whereNotNull('archived_at')
+                ->where('created_at', '<', $cutoff)
+                ->distinct()
+                ->pluck('pm_record_id');
+
+            $deleted = VacuumPmChecklistResult::query()
+                ->whereNotNull('archived_at')
+                ->where('created_at', '<', $cutoff)
+                ->delete();
+
+            VacuumPmChecklistArchive::whereIn('pm_record_id', $pmIds)
+                ->whereNull('purged_at')
+                ->update(['purged_at' => now()]);
+        });
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'retention'])
+            ->with('status', "Berhasil menghapus {$deleted} baris detail checklist yang telah diarsipkan (arsip snapshot tetap tersimpan untuk pemulihan).");
+    }
+
+    public function restoreArchive(VacuumPmChecklistArchive $archive): RedirectResponse
+    {
+        DB::transaction(function () use ($archive) {
+            foreach ($archive->checklist_snapshot as $row) {
+                if (empty($row['checklist_item_id'])) {
+                    continue;
+                }
+
+                VacuumPmChecklistResult::updateOrCreate(
+                    [
+                        'pm_record_id' => $archive->pm_record_id,
+                        'checklist_item_id' => (int) $row['checklist_item_id'],
+                    ],
+                    [
+                        'section_snapshot' => $row['section'] ?? null,
+                        'item_name_snapshot' => $row['item_name'] ?? null,
+                        'standard_snapshot' => $row['standard'] ?? null,
+                        'clean_checked' => (bool) ($row['clean_checked'] ?? false),
+                        'check_checked' => (bool) ($row['check_checked'] ?? false),
+                        'lub_checked' => (bool) ($row['lub_checked'] ?? false),
+                        'repl_checked' => (bool) ($row['repl_checked'] ?? false),
+                        'is_checked' => (bool) ($row['is_checked'] ?? false),
+                        'notes' => $row['notes'] ?? null,
+                        'archived_at' => null,
+                    ]
+                );
+            }
+
+            $archive->update(['purged_at' => null]);
+        });
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'retention'])
+            ->with('status', "Arsip checklist {$archive->motor_no} ({$archive->order_number}) berhasil dipulihkan.");
+    }
+
+    private function readSpreadsheetRows(string $path, string $ext): array
+    {
+        if (in_array(strtolower($ext), ['csv', 'txt'], true)) {
+            $rows = [];
+            if (($handle = fopen($path, 'r')) !== false) {
+                while (($row = fgetcsv($handle)) !== false) {
+                    $rows[] = $row;
+                }
+                fclose($handle);
+            }
+
+            return $rows;
+        }
+
+        return (new XlsxReader)->load($path)->getActiveSheet()->toArray(null, true, true, false);
+    }
+}

@@ -33,6 +33,7 @@ use App\Http\Controllers\PositionDefaultSkillController;
 use App\Http\Controllers\PositionSkillRequirementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicCertificateController;
+use App\Http\Controllers\ReliabilityMasterDataController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
@@ -474,6 +475,27 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{vacuumMotor}/swap', [VacuumMotorPmController::class, 'storeSwap'])->name('swap');
         Route::post('/{vacuumMotor}/pms/{pm}/complete', [VacuumMotorPmController::class, 'completePm'])->name('pms.complete');
         Route::post('/{vacuumMotor}/pms/{pm}/reinstall', [VacuumMotorPmController::class, 'reinstall'])->name('pms.reinstall');
+    });
+
+Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->value])
+    ->prefix('reliability/master-data')
+    ->name('reliability.master-data.')
+    ->group(function () {
+        Route::get('/', [ReliabilityMasterDataController::class, 'index'])->name('index');
+        Route::post('/checklist', [ReliabilityMasterDataController::class, 'storeChecklistItem'])->name('checklist.store');
+        Route::put('/checklist/{item}', [ReliabilityMasterDataController::class, 'updateChecklistItem'])->name('checklist.update');
+        Route::delete('/checklist/{item}', [ReliabilityMasterDataController::class, 'destroyChecklistItem'])->name('checklist.destroy');
+        Route::post('/checklist/import', [ReliabilityMasterDataController::class, 'importChecklist'])->name('checklist.import');
+
+        Route::post('/parts', [ReliabilityMasterDataController::class, 'storePart'])->name('parts.store');
+        Route::put('/parts/{part}', [ReliabilityMasterDataController::class, 'updatePart'])->name('parts.update');
+        Route::delete('/parts/{part}', [ReliabilityMasterDataController::class, 'destroyPart'])->name('parts.destroy');
+        Route::post('/parts/import', [ReliabilityMasterDataController::class, 'importParts'])->name('parts.import');
+
+        Route::put('/retention', [ReliabilityMasterDataController::class, 'updateRetention'])->name('retention.update');
+        Route::post('/retention/archive', [ReliabilityMasterDataController::class, 'archiveChecklists'])->name('retention.archive');
+        Route::post('/retention/purge', [ReliabilityMasterDataController::class, 'purgeArchivedChecklists'])->name('retention.purge');
+        Route::post('/retention/restore/{archive}', [ReliabilityMasterDataController::class, 'restoreArchive'])->name('retention.restore');
     });
 
 Route::middleware(['auth', 'verified'])->group(function () {

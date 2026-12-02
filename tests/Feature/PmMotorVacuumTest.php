@@ -225,4 +225,131 @@ class PmMotorVacuumTest extends TestCase
             'status' => 'SPARE',
         ]);
     }
+
+    public function test_seeders_import_exact_268_motors_checklist_and_parts(): void
+    {
+        $this->seed(\Database\Seeders\VacuumMotorSeeder::class);
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
+        $this->seed(\Database\Seeders\VacuumPartSeeder::class);
+
+        $this->assertSame(268, VacuumMotor::count());
+        $this->assertSame(214, VacuumMotor::where('status', VacuumMotor::STATUS_RUNNING)->count());
+        $this->assertSame(49, VacuumMotor::where('status', VacuumMotor::STATUS_OFF)->count());
+        $this->assertSame(5, VacuumMotor::where('status', VacuumMotor::STATUS_SPARE)->count());
+
+        $this->assertSame(21, \App\Models\VacuumPmChecklistItem::count());
+        $this->assertSame(69, \App\Models\VacuumPart::count());
+    }
+
+    public function test_checklist_validation_snapshot_part_cost_and_retention_archive_restore(): void
+    {
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
+        $this->seed(\Database\Seeders\VacuumPartSeeder::class);
+
+        $staff = $this->staff();
+        $admin = $this->staff(RoleName::Administrator->value);
+        $today = now()->startOfDay();
+
+        $oldLast = $today->copy()->addDays(2)->subWeeks(30);
+        $motor = VacuumMotor::create([
+            'motor_no' => '268G',
+            'machine_no' => '9534',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $oldLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($oldLast)->toDateString(),
+        ]);
+
+        $spare = VacuumMotor::create([
+            'motor_no' => '344G',
+            'machine_no' => 'Spare 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+        ]);
+
+        // Swap using Spare 1 (which has machine_no = 'Spare 1')
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $motor), [
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spare->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => 'WO-2026-999',
+        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $motor));
+
+        $pm = VacuumMotorPm::where('motor_id', $motor->id)->firstOrFail();
+
+        // Checklist incomplete must be rejected
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.complete', [$motor, $pm]), [
+            'pm_completed_date' => $today->toDateString(),
+            'checklist' => [],
+        ])->assertSessionHasErrors('checklist');
+
+        // Fill all 21 checklist items + 1 part replacement
+        $items = \App\Models\VacuumPmChecklistItem::orderBy('sort_order')->get();
+        $checklistPayload = [];
+        foreach ($items as $item) {
+            $checklistPayload[$item->id] = [
+                'clean_checked' => $item->has_clean ? '1' : null,
+                'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
+                'lub_checked' => $item->has_lub ? '1' : null,
+                'repl_checked' => $item->has_repl ? '1' : null,
+                'notes' => 'OK',
+            ];
+        }
+
+        $oilFilter = \App\Models\VacuumPart::where('part_code', '2875612')->firstOrFail(); // Unit price 7.80
+        $originalPrice = (float) $oilFilter->unit_price;
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.complete', [$motor, $pm]), [
+            'pm_completed_date' => $today->toDateString(),
+            'checklist_comment' => 'All checked',
+            'pressure_before_mbar' => '15',
+            'pressure_after_mbar' => '2',
+            'motor_rotation_ok' => 'OK (Tidak Terbalik)',
+            'checklist' => $checklistPayload,
+            'parts' => [
+                ['part_id' => $oilFilter->id, 'quantity' => 2],
+            ],
+        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $motor));
+
+        $pm->refresh();
+        $this->assertSame(21, $pm->checklistResults()->count());
+        $this->assertEquals(round(2 * $originalPrice, 2), $pm->totalCost());
+
+        // Update Master Part price and Master Checklist item -> historical snapshot MUST NOT change!
+        $this->actingAs($admin)->put(route('reliability.master-data.parts.update', $oilFilter), [
+            'part_code' => $oilFilter->part_code,
+            'part_name' => $oilFilter->part_name,
+            'unit_price' => 999.99,
+        ])->assertRedirect();
+
+        $firstItem = $items->first();
+        $this->actingAs($admin)->put(route('reliability.master-data.checklist.update', $firstItem), [
+            'section' => $firstItem->section,
+            'item_name' => 'Renamed Item',
+            'standard' => 'New Standard',
+            'sort_order' => $firstItem->sort_order,
+        ])->assertRedirect();
+
+        $pm->refresh();
+        $this->assertEquals(round(2 * $originalPrice, 2), $pm->totalCost());
+        $this->assertSame($firstItem->item_name, $pm->checklistResults()->where('checklist_item_id', $firstItem->id)->first()->item_name_snapshot);
+
+        // Retention: change to 30 days, age the checklist result to 40 days ago, archive -> purge -> restore!
+        $this->actingAs($admin)->put(route('reliability.master-data.retention.update'), [
+            'retention_days' => 30,
+        ])->assertRedirect();
+        $this->assertSame(30, VacuumMotorPm::checklistRetentionDays());
+
+        \App\Models\VacuumPmChecklistResult::where('pm_record_id', $pm->id)->update([
+            'created_at' => now()->subDays(40),
+        ]);
+
+        $this->actingAs($admin)->post(route('reliability.master-data.retention.archive'))->assertRedirect();
+        $this->assertDatabaseHas('vacuum_pm_checklist_archives', ['pm_record_id' => $pm->id]);
+
+        $this->actingAs($admin)->post(route('reliability.master-data.retention.purge'))->assertRedirect();
+        $this->assertSame(0, \App\Models\VacuumPmChecklistResult::where('pm_record_id', $pm->id)->count());
+
+        $archive = \App\Models\VacuumPmChecklistArchive::where('pm_record_id', $pm->id)->firstOrFail();
+        $this->actingAs($admin)->post(route('reliability.master-data.retention.restore', $archive))->assertRedirect();
+        $this->assertSame(21, \App\Models\VacuumPmChecklistResult::where('pm_record_id', $pm->id)->count());
+    }
 }

@@ -127,7 +127,7 @@ class VacuumMotorPmController extends Controller
 
         $spareMotors = VacuumMotor::query()
             ->where('status', VacuumMotor::STATUS_SPARE)
-            ->whereNull('machine_no')
+            ->whereDoesntHave('activePm')
             ->where('id', '!=', $vacuumMotor->id)
             ->orderBy('motor_no')
             ->get();
@@ -200,9 +200,9 @@ class VacuumMotorPmController extends Controller
                 ]);
             }
 
-            if (! empty($spareMotor->machine_no)) {
+            if ($spareMotor->activePm()->exists()) {
                 throw ValidationException::withMessages([
-                    'replacement_motor_id' => "Motor {$spareMotor->motor_no} masih terpasang di mesin {$spareMotor->machine_no}.",
+                    'replacement_motor_id' => "Motor {$spareMotor->motor_no} sedang menjalani PM di workshop.",
                 ]);
             }
 
@@ -306,8 +306,16 @@ class VacuumMotorPmController extends Controller
         $data = $request->validate([
             'pm_completed_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'checklist_comment' => ['nullable', 'string', 'max:2000'],
+            'pressure_before_mbar' => ['nullable', 'string', 'max:50'],
+            'pressure_after_mbar' => ['nullable', 'string', 'max:50'],
+            'motor_rotation_ok' => ['nullable', 'string', 'max:50'],
             'checklist' => ['nullable', 'array'],
             'checklist.*.is_checked' => ['nullable', 'boolean'],
+            'checklist.*.clean_checked' => ['nullable', 'boolean'],
+            'checklist.*.check_checked' => ['nullable', 'boolean'],
+            'checklist.*.lub_checked' => ['nullable', 'boolean'],
+            'checklist.*.repl_checked' => ['nullable', 'boolean'],
             'checklist.*.inspection_result' => ['nullable', 'string', 'max:500'],
             'checklist.*.notes' => ['nullable', 'string', 'max:500'],
             'parts' => ['nullable', 'array'],
@@ -321,7 +329,25 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($pm, $data) {
+        $activeItems = VacuumPmChecklistItem::query()->where('is_active', true)->orderBy('sort_order')->get();
+        if ($activeItems->isNotEmpty()) {
+            $submittedChecklist = $data['checklist'] ?? [];
+            foreach ($activeItems as $item) {
+                $row = $submittedChecklist[$item->id] ?? [];
+                $anyChecked = (bool) ($row['clean_checked'] ?? false)
+                    || (bool) ($row['check_checked'] ?? false)
+                    || (bool) ($row['lub_checked'] ?? false)
+                    || (bool) ($row['repl_checked'] ?? false)
+                    || (bool) ($row['is_checked'] ?? false);
+                if (! $anyChecked) {
+                    throw ValidationException::withMessages([
+                        'checklist' => "Checklist belum lengkap: item '{$item->item_name}' ({$item->section}) wajib dicentang sebelum transaksi PM diselesaikan.",
+                    ]);
+                }
+            }
+        }
+
+        DB::transaction(function () use ($pm, $data, $activeItems) {
             $completedDate = Carbon::parse($data['pm_completed_date']);
             $resultStatus = VacuumMotorPm::determineResultStatus($completedDate, $pm->target_pm_date);
 
@@ -330,14 +356,33 @@ class VacuumMotorPmController extends Controller
                 'pm_result_status' => $resultStatus,
                 'status' => VacuumMotorPm::STATUS_COMPLETED,
                 'notes' => $data['notes'] ?? $pm->notes,
+                'checklist_comment' => $data['checklist_comment'] ?? null,
+                'pressure_before_mbar' => $data['pressure_before_mbar'] ?? null,
+                'pressure_after_mbar' => $data['pressure_after_mbar'] ?? null,
+                'motor_rotation_ok' => $data['motor_rotation_ok'] ?? null,
             ]);
 
+            $itemsById = $activeItems->keyBy('id');
             if (! empty($data['checklist'])) {
                 foreach ($data['checklist'] as $itemId => $row) {
+                    $masterItem = $itemsById->get((int) $itemId) ?? VacuumPmChecklistItem::find((int) $itemId);
+                    $clean = (bool) ($row['clean_checked'] ?? false);
+                    $check = (bool) ($row['check_checked'] ?? false);
+                    $lub = (bool) ($row['lub_checked'] ?? false);
+                    $repl = (bool) ($row['repl_checked'] ?? false);
+                    $isChecked = $clean || $check || $lub || $repl || (bool) ($row['is_checked'] ?? false);
+
                     VacuumPmChecklistResult::updateOrCreate(
                         ['pm_record_id' => $pm->id, 'checklist_item_id' => (int) $itemId],
                         [
-                            'is_checked' => (bool) ($row['is_checked'] ?? false),
+                            'section_snapshot' => $masterItem?->section,
+                            'item_name_snapshot' => $masterItem?->item_name,
+                            'standard_snapshot' => $masterItem?->standard,
+                            'is_checked' => $isChecked,
+                            'clean_checked' => $clean,
+                            'check_checked' => $check,
+                            'lub_checked' => $lub,
+                            'repl_checked' => $repl,
                             'inspection_result' => $row['inspection_result'] ?? null,
                             'notes' => $row['notes'] ?? null,
                         ]
@@ -359,6 +404,7 @@ class VacuumMotorPmController extends Controller
                     VacuumPmPartUsage::create([
                         'pm_record_id' => $pm->id,
                         'part_id' => $part->id,
+                        'part_code' => $part->part_code,
                         'part_name' => $part->part_name,
                         'quantity' => $qty,
                         'unit_price' => $price,
@@ -518,10 +564,21 @@ class VacuumMotorPmController extends Controller
         $this->authorize('import', VacuumMotor::class);
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx'],
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt'],
         ]);
 
-        $rows = (new XlsxReader)->load($request->file('file')->getRealPath())->getActiveSheet()->toArray(null, true, true, false);
+        $ext = strtolower($request->file('file')->getClientOriginalExtension());
+        if (in_array($ext, ['csv', 'txt'], true)) {
+            $rows = [];
+            if (($handle = fopen($request->file('file')->getRealPath(), 'r')) !== false) {
+                while (($row = fgetcsv($handle)) !== false) {
+                    $rows[] = $row;
+                }
+                fclose($handle);
+            }
+        } else {
+            $rows = (new XlsxReader)->load($request->file('file')->getRealPath())->getActiveSheet()->toArray(null, true, true, false);
+        }
         $header = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($rows) ?? []);
 
         $findCol = function (array $candidates) use ($header): ?int {

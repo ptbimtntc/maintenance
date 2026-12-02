@@ -33,6 +33,7 @@ enum SidebarMenu: string
     case DevelopmentPlans = 'development-plans';
     case Lototo = 'lototo';
     case PmMotorVacuum = 'pm-motor-vacuum';
+    case PmMotorVacuumMasterData = 'pm-motor-vacuum-master-data';
     case Reports = 'reports';
     case News = 'news';
     case Help = 'help';
@@ -61,6 +62,7 @@ enum SidebarMenu: string
             self::DevelopmentPlans => 'Development Plans',
             self::Lototo => 'LOTOTO',
             self::PmMotorVacuum => 'PM MOTOR VACUUM',
+            self::PmMotorVacuumMasterData => 'Master Data',
             self::Reports => 'Reports',
             self::News => 'News',
             self::Help => 'Help',
@@ -76,7 +78,7 @@ enum SidebarMenu: string
             self::TrainingManagement, self::TrainingCalendar, self::TrainingRecords, self::Certificates,
             self::Recertification, self::Signatories, self::DevelopmentPlans => 'Training & Development',
             self::Lototo => 'Safety',
-            self::PmMotorVacuum => 'Reliability',
+            self::PmMotorVacuum, self::PmMotorVacuumMasterData => 'Reliability',
             self::Reports, self::News, self::Help => 'Insights & System',
         };
     }
@@ -114,6 +116,7 @@ enum SidebarMenu: string
             self::DevelopmentPlans => ['development-plans.*'],
             self::Lototo => ['safety.lototo.*'],
             self::PmMotorVacuum => ['reliability.pm-motor-vacuum.*'],
+            self::PmMotorVacuumMasterData => ['reliability.master-data.*'],
             self::Reports => ['reports.*'],
             self::News => ['news.*'],
             self::Help => ['help.*'],

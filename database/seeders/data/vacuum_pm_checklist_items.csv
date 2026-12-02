@@ -1,0 +1,22 @@
+section,item_name,standard,has_clean,has_check,has_lub,has_repl
+Motor,Body,Bersih,1,0,0,0
+Motor,Fan Cover,"Bersih , tidak pecah",1,1,0,0
+Motor,Fan,"Bersih , tidak pecah",1,1,0,0
+Motor,Bearing,"Berputar Smooth , tidak kasar",0,1,0,0
+Vacuum Pump,Vacuum Pump,Bersih,1,0,0,0
+Vacuum Pump,Oil,tidak menggumpal recomendation 6month,1,1,0,0
+Vacuum Pump,Oil Filter,mandatori ganti,0,1,0,1
+Vacuum Pump,Fan Cover,"Bersih , tidak pecah",1,1,0,0
+Vacuum Pump,Fan,"Bersih , tidak pecah",1,1,0,0
+Vacuum Pump,Air filter,Bersih (max 1 year replace ),1,1,0,0
+Vacuum Pump,Air filter Box,Bersih,1,1,0,0
+Vacuum Pump,Oil Mist Cartridge,"Tidak kotor, dapat sirkulasi dengan baik (1 year replace)",0,1,0,0
+Vacuum Pump,Oil Filling Plug,Tidakpecah,0,1,0,0
+Vacuum Pump,Oil Indicator,"Bersih, dapat di lihat dengan jelas",0,1,0,0
+Vacuum Pump,Oil Discharging Plug,Tidakpecah,0,1,0,0
+Vacuum Pump,Ball Float,Tidak bocor,0,1,0,0
+Vacuum Pump,Oil Seal NBR,Tidak bocor,0,1,0,0
+Vacuum Pump,Needle Bearing,"Berputar Smooth , tidak kasar",0,1,0,0
+Vacuum Pump,Coupling,Tidak pecah / aus,0,1,0,0
+Vacuum Pump,Anti Vibration,Tidak pecah,0,1,0,0
+Vacuum Pump,PVC HOSE,tidak getas,0,1,0,0

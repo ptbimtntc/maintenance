@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pm_record_id', 'part_id', 'part_name', 'quantity', 'unit_price', 'subtotal'])]
+#[Fillable(['pm_record_id', 'part_id', 'part_code', 'part_name', 'quantity', 'unit_price', 'subtotal'])]
 class VacuumPmPartUsage extends Model
 {
     protected function casts(): array

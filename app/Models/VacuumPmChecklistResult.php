@@ -6,13 +6,32 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pm_record_id', 'checklist_item_id', 'is_checked', 'inspection_result', 'notes'])]
+#[Fillable([
+    'pm_record_id',
+    'checklist_item_id',
+    'section_snapshot',
+    'item_name_snapshot',
+    'standard_snapshot',
+    'is_checked',
+    'clean_checked',
+    'check_checked',
+    'lub_checked',
+    'repl_checked',
+    'inspection_result',
+    'notes',
+    'archived_at',
+])]
 class VacuumPmChecklistResult extends Model
 {
     protected function casts(): array
     {
         return [
             'is_checked' => 'boolean',
+            'clean_checked' => 'boolean',
+            'check_checked' => 'boolean',
+            'lub_checked' => 'boolean',
+            'repl_checked' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 

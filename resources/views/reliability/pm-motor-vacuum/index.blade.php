@@ -128,8 +128,8 @@ $motorBadge = fn (string $status) => match ($status) {
                     <form method="POST" action="{{ route('reliability.pm-motor-vacuum.import') }}" enctype="multipart/form-data">
                         @csrf
                         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs transition hover:bg-neutral-50">
-                            Import Motor XLSX
-                            <input type="file" name="file" accept=".xlsx" class="hidden" onchange="this.form.requestSubmit()">
+                            Import Motor XLSX/CSV
+                            <input type="file" name="file" accept=".xlsx,.csv,.txt" class="hidden" onchange="this.form.requestSubmit()">
                         </label>
                     </form>
                 @endcan

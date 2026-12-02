@@ -24,6 +24,10 @@ use Illuminate\Support\Carbon;
     'technician_id',
     'technician_name',
     'notes',
+    'checklist_comment',
+    'pressure_before_mbar',
+    'pressure_after_mbar',
+    'motor_rotation_ok',
 ])]
 class VacuumMotorPm extends Model
 {
@@ -64,6 +68,16 @@ class VacuumMotorPm extends Model
     public function partUsages(): HasMany
     {
         return $this->hasMany(VacuumPmPartUsage::class, 'pm_record_id');
+    }
+
+    public function checklistArchive(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(VacuumPmChecklistArchive::class, 'pm_record_id');
+    }
+
+    public static function checklistRetentionDays(): int
+    {
+        return Setting::getInt('vacuum_pm_checklist_retention_days', 365);
     }
 
     public function totalCost(): float
