@@ -60,21 +60,13 @@ class VacuumMotor extends Model
     public function activePm(): HasOne
     {
         return $this->hasOne(VacuumMotorPm::class, 'motor_id')
-            ->where(function ($query) {
-                $query->where('motor_id', $this->id)
-                    ->orWhere('removed_motor_id', $this->id);
-            })
-            ->where('status', VacuumMotorPm::STATUS_IN_PROGRESS)
+            ->where('vacuum_motor_pms.status', VacuumMotorPm::STATUS_IN_PROGRESS)
             ->latestOfMany();
     }
 
     public function latestPm(): HasOne
     {
         return $this->hasOne(VacuumMotorPm::class, 'motor_id')
-            ->where(function ($query) {
-                $query->where('motor_id', $this->id)
-                    ->orWhere('removed_motor_id', $this->id);
-            })
             ->latestOfMany();
     }
 

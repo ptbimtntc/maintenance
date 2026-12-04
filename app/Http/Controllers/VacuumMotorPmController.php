@@ -122,11 +122,16 @@ class VacuumMotorPmController extends Controller
             'installations.performer',
         ]);
 
+        $activeSpareMotorIds = VacuumMotorPm::query()
+            ->where('status', VacuumMotorPm::STATUS_IN_PROGRESS)
+            ->whereNotNull('motor_id')
+            ->pluck('motor_id');
+
         $spareMotors = VacuumMotor::query()
-            ->where('status', VacuumMotor::STATUS_SPARE)
-            ->whereDoesntHave('activePm')
-            ->where('id', '!=', $vacuumMotor->id)
-            ->orderBy('motor_no')
+            ->where('vacuum_motors.status', VacuumMotor::STATUS_SPARE)
+            ->whereNotIn('vacuum_motors.id', $activeSpareMotorIds)
+            ->where('vacuum_motors.id', '!=', $vacuumMotor->id)
+            ->orderBy('vacuum_motors.motor_no')
             ->get();
 
         $checklistItems = VacuumPmChecklistItem::query()
