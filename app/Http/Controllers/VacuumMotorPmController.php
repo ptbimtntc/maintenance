@@ -38,9 +38,7 @@ class VacuumMotorPmController extends Controller
             'period_to' => $request->string('period_to')->toString(),
         ];
 
-        $allMotors = VacuumMotor::query()
-            ->with('latestPm')
-            ->get();
+        $allMotors = VacuumMotor::query()->get();
 
         $today = now()->startOfDay();
 
@@ -115,9 +113,8 @@ class VacuumMotorPmController extends Controller
         $this->authorize('viewAny', VacuumMotor::class);
 
         $vacuumMotor->load([
-            'latestPm',
-            'activePm.replacementMotor',
             'pms.replacementMotor',
+            'pms.removedMotor',
             'pms.technician',
             'pms.checklistResults.item',
             'pms.partUsages',
@@ -143,8 +140,28 @@ class VacuumMotorPmController extends Controller
             ->orderBy('part_name')
             ->get();
 
+        $motorPms = VacuumMotorPm::query()
+            ->with(['motor', 'removedMotor', 'replacementMotor', 'technician', 'checklistResults.item', 'partUsages'])
+            ->where(function ($query) use ($vacuumMotor) {
+                $query->where('motor_id', $vacuumMotor->id)
+                    ->orWhere('removed_motor_id', $vacuumMotor->id)
+                    ->orWhere('replacement_motor_id', $vacuumMotor->id);
+            })
+            ->orderByDesc('id')
+            ->get();
+
+        $activePm = $motorPms->first(fn (VacuumMotorPm $pm) => $pm->status === VacuumMotorPm::STATUS_IN_PROGRESS);
+        $latestPm = $motorPms->first();
+
         return view('reliability.pm-motor-vacuum.show', [
             'motor' => $vacuumMotor,
+            'motorPms' => $motorPms,
+            'activePm' => $activePm,
+            'awaitingReinstallPm' => $latestPm
+                && $latestPm->status === VacuumMotorPm::STATUS_COMPLETED
+                && $latestPm->reinstall_date === null
+                    ? $latestPm
+                    : null,
             'spareMotors' => $spareMotors,
             'checklistItems' => $checklistItems,
             'parts' => $parts,
@@ -176,7 +193,16 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        if ($vacuumMotor->activePm()->exists()) {
+        $oldHasActivePm = VacuumMotorPm::query()
+            ->where('status', VacuumMotorPm::STATUS_IN_PROGRESS)
+            ->where(function ($query) use ($vacuumMotor) {
+                $query->where('motor_id', $vacuumMotor->id)
+                    ->orWhere('removed_motor_id', $vacuumMotor->id)
+                    ->orWhere('replacement_motor_id', $vacuumMotor->id);
+            })
+            ->exists();
+
+        if ($oldHasActivePm) {
             throw ValidationException::withMessages([
                 'motor' => 'Motor ini masih memiliki proses PM yang sedang berjalan.',
             ]);
@@ -200,7 +226,16 @@ class VacuumMotorPmController extends Controller
                 ]);
             }
 
-            if ($spareMotor->activePm()->exists()) {
+            $spareHasActivePm = VacuumMotorPm::query()
+                ->where('status', VacuumMotorPm::STATUS_IN_PROGRESS)
+                ->where(function ($query) use ($spareMotor) {
+                    $query->where('motor_id', $spareMotor->id)
+                        ->orWhere('removed_motor_id', $spareMotor->id)
+                        ->orWhere('replacement_motor_id', $spareMotor->id);
+                })
+                ->exists();
+
+            if ($spareHasActivePm) {
                 throw ValidationException::withMessages([
                     'replacement_motor_id' => "Motor {$spareMotor->motor_no} sedang menjalani PM di workshop.",
                 ]);
@@ -226,14 +261,17 @@ class VacuumMotorPmController extends Controller
                 ]);
             }
 
-            // 1. Create PM record for the removed motor
+            // 1. Create PM record owned by the spare motor installed in the machine.
             $pm = VacuumMotorPm::create([
-                'motor_id' => $oldMotor->id,
+                'motor_id' => $spareMotor->id,
+                'removed_motor_id' => $oldMotor->id,
                 'origin_machine_no' => $originMachine,
                 'replacement_motor_id' => $spareMotor->id,
                 'order_number' => trim($data['order_number']),
                 'removal_date' => $data['removal_date'],
                 'replacement_install_date' => $data['replacement_install_date'],
+                'reinstall_date' => $data['replacement_install_date'],
+                'reinstall_machine_no' => $originMachine,
                 'target_pm_date' => $oldMotor->next_pm_date,
                 'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
                 'technician_id' => $request->user()?->id,
@@ -301,7 +339,12 @@ class VacuumMotorPmController extends Controller
     public function completePm(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse
     {
         $this->authorize('performPm', $vacuumMotor);
-        abort_unless($pm->motor_id === $vacuumMotor->id, 404);
+        abort_unless(
+            $pm->motor_id === $vacuumMotor->id
+            || $pm->removed_motor_id === $vacuumMotor->id
+            || $pm->replacement_motor_id === $vacuumMotor->id,
+            404
+        );
 
         $data = $request->validate([
             'pm_completed_date' => ['required', 'date'],
@@ -361,6 +404,16 @@ class VacuumMotorPmController extends Controller
                 'pressure_after_mbar' => $data['pressure_after_mbar'] ?? null,
                 'motor_rotation_ok' => $data['motor_rotation_ok'] ?? null,
             ]);
+
+            $installedMotor = $pm->motor()->lockForUpdate()->first();
+            if ($installedMotor) {
+                $installedMotor->update([
+                    'status' => VacuumMotor::STATUS_RUNNING,
+                    'machine_no' => $pm->origin_machine_no,
+                    'last_pm_date' => $completedDate->toDateString(),
+                    'next_pm_date' => VacuumMotor::calculateNextPmDate($completedDate)->toDateString(),
+                ]);
+            }
 
             $itemsById = $activeItems->keyBy('id');
             if (! empty($data['checklist'])) {
@@ -422,7 +475,17 @@ class VacuumMotorPmController extends Controller
     public function reinstall(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse
     {
         $this->authorize('performPm', $vacuumMotor);
-        abort_unless($pm->motor_id === $vacuumMotor->id, 404);
+        abort_unless(
+            $pm->motor_id === $vacuumMotor->id
+            || $pm->removed_motor_id === $vacuumMotor->id,
+            404
+        );
+
+        if ($pm->removed_motor_id !== null && $pm->motor_id !== $pm->removed_motor_id) {
+            throw ValidationException::withMessages([
+                'pm' => 'Motor spare pengganti sudah terinstal pada saat pertukaran. Instalasi ulang tidak diperlukan.',
+            ]);
+        }
 
         $data = $request->validate([
             'reinstall_machine_no' => ['required', 'string', 'max:50'],
@@ -503,8 +566,12 @@ class VacuumMotorPmController extends Controller
         ];
 
         $pms = VacuumMotorPm::query()
-            ->with(['motor', 'replacementMotor', 'technician', 'partUsages'])
-            ->when($filters['motor_no'], fn ($q, $v) => $q->whereHas('motor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%")))
+            ->with(['motor', 'removedMotor', 'replacementMotor', 'technician', 'partUsages'])
+            ->when($filters['motor_no'], fn ($q, $v) => $q->where(function ($pms) use ($v) {
+                $pms->whereHas('motor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%"))
+                    ->orWhereHas('removedMotor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%"))
+                    ->orWhereHas('replacementMotor', fn ($m) => $m->where('motor_no', 'like', "%{$v}%"));
+            }))
             ->when($filters['machine_no'], fn ($q, $v) => $q->where(fn ($w) => $w->where('origin_machine_no', 'like', "%{$v}%")->orWhere('reinstall_machine_no', 'like', "%{$v}%")))
             ->when($filters['order_number'], fn ($q, $v) => $q->where('order_number', 'like', "%{$v}%"))
             ->when($filters['pm_result_status'], fn ($q, $v) => $q->where('pm_result_status', $v))

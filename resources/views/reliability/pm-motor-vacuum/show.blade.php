@@ -1,9 +1,5 @@
 @php
 $pmStatus = $motor->pmStatus($today);
-$activePm = $motor->activePm;
-$awaitingReinstallPm = $motor->latestPm && $motor->latestPm->status === \App\Models\VacuumMotorPm::STATUS_COMPLETED && $motor->latestPm->reinstall_date === null
-    ? $motor->latestPm
-    : null;
 $partsPayload = $parts->map(fn ($p) => [
     'id' => $p->id,
     'code' => $p->part_code ?? '',
@@ -133,7 +129,12 @@ $partsPayload = $parts->map(fn ($p) => [
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
                         <div>
                             <h2 class="text-base font-bold uppercase text-neutral-900">PREVENTIVE MAINTENANCE CHECK LIST MOTOR VACUUM</h2>
-                            <p class="text-xs text-neutral-500">Order Number: <strong>{{ $activePm->order_number }}</strong> | Mesin Asal: <strong>{{ $activePm->origin_machine_no }}</strong> | Digantikan Oleh: <strong>{{ $activePm->replacementMotor?->motor_no ?? '-' }}</strong></p>
+                            <p class="text-xs text-neutral-500">
+                                Order Number: <strong>{{ $activePm->order_number }}</strong> |
+                                Mesin Asal: <strong>{{ $activePm->origin_machine_no }}</strong> |
+                                Motor Lama Dilepas: <strong>{{ $activePm->removedMotor?->motor_no ?? '-' }}</strong> |
+                                Motor SPARE Dipasang: <strong>{{ $activePm->motor?->motor_no ?? $activePm->replacementMotor?->motor_no ?? '-' }}</strong>
+                            </p>
                         </div>
                         <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">PM Periode: 30 W</span>
                     </div>
@@ -155,8 +156,8 @@ $partsPayload = $parts->map(fn ($p) => [
                                 <span class="font-semibold text-neutral-900">{{ $activePm->origin_machine_no }}</span>
                             </div>
                             <div>
-                                <span class="block text-[11px] font-medium uppercase text-neutral-500">No Vacuum</span>
-                                <span class="font-semibold text-neutral-900">{{ $motor->motor_no }}</span>
+                                <span class="block text-[11px] font-medium uppercase text-neutral-500">No. Motor Vacuum PM / SPARE</span>
+                                <span class="font-semibold text-neutral-900">{{ $activePm->motor?->motor_no ?? $activePm->replacementMotor?->motor_no ?? '-' }}</span>
                             </div>
                         </div>
 
@@ -348,7 +349,7 @@ $partsPayload = $parts->map(fn ($p) => [
         <div class="rounded-lg border border-neutral-200 bg-white p-6 shadow-md">
             <h2 class="mb-3 text-base font-semibold text-neutral-900">Histori PM Motor {{ $motor->motor_no }}</h2>
             <div class="space-y-3">
-                @forelse ($motor->pms as $pm)
+                @forelse ($motorPms as $pm)
                     <div x-data="{ open: false }" class="rounded-md border border-neutral-200">
                         <div class="flex flex-wrap items-center justify-between gap-3 bg-neutral-50 px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-4">

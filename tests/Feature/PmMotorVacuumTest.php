@@ -155,7 +155,9 @@ class PmMotorVacuumTest extends TestCase
         // Spare motor's own 30-week cycle must NOT be reset when swapped in!
         $this->assertSame($spareOriginalNext, $spareMotor->next_pm_date->toDateString());
 
-        $pm = VacuumMotorPm::where('motor_id', $oldMotor->id)->firstOrFail();
+        $pm = VacuumMotorPm::where('motor_id', $spareMotor->id)
+            ->where('removed_motor_id', $oldMotor->id)
+            ->firstOrFail();
         $this->assertSame(VacuumMotorPm::STATUS_IN_PROGRESS, $pm->status);
 
         // 3. Complete PM in workshop within 14 days of target_pm_date -> FINISH ON TIME
@@ -168,23 +170,16 @@ class PmMotorVacuumTest extends TestCase
         $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $pm->status);
         $this->assertSame(VacuumMotor::PM_FINISH_ON_TIME, $pm->pm_result_status);
 
-        // 4. Reinstall after PM to MC-20 on 2026-12-01 -> Next PM Date must be 2027-06-29 (+30 weeks)
-        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.reinstall', [$oldMotor, $pm]), [
-            'reinstall_machine_no' => 'MC-20',
-            'reinstall_date' => '2026-12-01',
-        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
+        // 4. The spare is the installed PM motor and receives the 30-week cycle.
+        $spareMotor->refresh();
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $spareMotor->status);
+        $this->assertSame('MC-10', $spareMotor->machine_no);
+        $this->assertSame($today->toDateString(), $spareMotor->last_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::calculateNextPmDate($today)->toDateString(), $spareMotor->next_pm_date->toDateString());
 
         $oldMotor->refresh();
-        $this->assertSame(VacuumMotor::STATUS_RUNNING, $oldMotor->status);
-        $this->assertSame('MC-20', $oldMotor->machine_no);
-        $this->assertSame('2026-12-01', $oldMotor->last_pm_date->toDateString());
-        $this->assertSame('2027-06-29', $oldMotor->next_pm_date->toDateString());
-
-        $this->assertDatabaseHas('vacuum_motor_installations', [
-            'motor_id' => $oldMotor->id,
-            'machine_no' => 'MC-20',
-            'action_type' => 'POST_PM_INSTALL',
-        ]);
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $oldMotor->status);
+        $this->assertNull($oldMotor->machine_no);
     }
 
     public function test_admin_can_import_motors_xlsx_and_non_admin_is_forbidden(): void
@@ -273,7 +268,9 @@ class PmMotorVacuumTest extends TestCase
             'order_number' => 'WO-2026-999',
         ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $motor));
 
-        $pm = VacuumMotorPm::where('motor_id', $motor->id)->firstOrFail();
+        $pm = VacuumMotorPm::where('motor_id', $spare->id)
+            ->where('removed_motor_id', $motor->id)
+            ->firstOrFail();
 
         // Checklist incomplete must be rejected
         $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.complete', [$motor, $pm]), [

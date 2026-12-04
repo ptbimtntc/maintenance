@@ -43,7 +43,8 @@
                 <table class="min-w-full divide-y divide-neutral-200 text-sm">
                     <thead class="bg-neutral-50 text-left text-xs font-semibold uppercase text-neutral-500">
                         <tr>
-                            <th class="px-3 py-2">No. Motor</th>
+                            <th class="px-3 py-2">Motor Lama Dilepas</th>
+                            <th class="px-3 py-2">Motor SPARE/PM Dipasang</th>
                             <th class="px-3 py-2">Order Number</th>
                             <th class="px-3 py-2">Mesin Asal</th>
                             <th class="px-3 py-2">Motor Pengganti</th>
@@ -58,8 +59,13 @@
                     <tbody class="divide-y divide-neutral-100">
                         @forelse ($pms as $pm)
                             <tr class="hover:bg-neutral-50">
+                                <td class="px-3 py-2 font-semibold">{{ $pm->removedMotor?->motor_no ?: '-' }}</td>
                                 <td class="px-3 py-2 font-semibold">
-                                    <a href="{{ route('reliability.pm-motor-vacuum.show', $pm->motor) }}" class="text-brand-700 hover:underline">{{ $pm->motor->motor_no }}</a>
+                                    @if ($pm->motor)
+                                        <a href="{{ route('reliability.pm-motor-vacuum.show', $pm->motor) }}" class="text-brand-700 hover:underline">{{ $pm->motor->motor_no }}</a>
+                                    @else
+                                        {{ $pm->replacementMotor?->motor_no ?: '-' }}
+                                    @endif
                                 </td>
                                 <td class="px-3 py-2">{{ $pm->order_number }}</td>
                                 <td class="px-3 py-2">{{ $pm->origin_machine_no ?: '-' }}</td>

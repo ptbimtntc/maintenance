@@ -250,6 +250,19 @@ Menampilkan QR verifikasi sertifikat untuk tiap karyawan (cocok untuk badge).
 Plant Manager (pemimpin tertinggi) **tidak muncul** di daftar Employees maupun total karyawan; datanya hanya dikelola di halaman ini. Isi data lalu **Save Changes**.
 <!-- /only -->
 
+<!-- only:pm-motor-vacuum -->
+### PM Motor Vacuum
+Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu.
+
+**Memulai pertukaran PM**
+1. Klik motor lama yang berstatus OPEN atau MISS dan memiliki nomor mesin.
+2. Sistem menampilkan nomor motor lama, nomor mesin asal, pilihan motor SPARE, tanggal pelepasan, tanggal instalasi spare, serta Order Number yang wajib diisi.
+3. Pilih motor SPARE pengganti. Motor lama kemudian berstatus SPARE dan motor spare dipasang pada mesin asal dengan status RUNNING.
+4. Isi Preventive Maintenance Checklist pada halaman detail. Checklist dan Part Replacement disimpan sebagai milik motor SPARE yang dipasang, dengan ID transaksi PM dan Order Number yang sama.
+
+Histori motor lama dan motor spare tetap terpisah dan dapat dibuka dari Detail Motor maupun menu Histori. Setelah transaksi dibuat, identitas motor lama dan motor spare tidak saling menimpa; histori PM, checklist, part replacement, dan instalasi sebelumnya tetap tersimpan.
+<!-- /only -->
+
 <!-- only:organization -->
 ### Master Data
 Hanya untuk pengguna dengan izin master data (default: Administrator). Dari landing page pilih jenis data: departemen, divisi, area maintenance, tim, posisi, business unit, skill position, employment type/source/status, shift, lokasi, kategori skill, level kompetensi, machine database (Machine Database C&B dan Machine Database WWD), serta konfigurasi **Shift Comm Parameters** (pengaturan Rolling Days dan Threshold Kejadian problem berulang TS).
@@ -549,6 +562,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-04 | PM Motor Vacuum: alur pertukaran motor kini memisahkan motor lama dengan motor SPARE pengganti; checklist dan part replacement menjadi milik motor SPARE yang dipasang beserta Order Number dan ID transaksi. |
 | 2026-12-01 | Halaman Login dan popup Login pada Guest Viewer: tombol ikon mata untuk menampilkan / menyembunyikan password. |
 | 2026-11-30 | Search & filters menyatu dengan Gallery Employees dalam satu bidang kaca; tombol **Back** diseragamkan di kiri atas semua halaman LOTOTO. |
 | 2026-11-30 | **LOTOTO History** (riwayat aktivitas dengan filter tanggal, pencarian, dan detail), **Export** Organization Chart ke PNG, JPG, PDF, SVG, dan Word, serta panel Search & Filters dan Gallery Employees dengan gaya kaca yang sama. |

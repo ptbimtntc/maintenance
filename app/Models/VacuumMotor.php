@@ -52,16 +52,30 @@ class VacuumMotor extends Model
         return $this->hasMany(VacuumMotorPm::class, 'motor_id')->orderByDesc('id');
     }
 
+    public function removedPms(): HasMany
+    {
+        return $this->hasMany(VacuumMotorPm::class, 'removed_motor_id')->orderByDesc('id');
+    }
+
     public function activePm(): HasOne
     {
         return $this->hasOne(VacuumMotorPm::class, 'motor_id')
+            ->where(function ($query) {
+                $query->where('motor_id', $this->id)
+                    ->orWhere('removed_motor_id', $this->id);
+            })
             ->where('status', VacuumMotorPm::STATUS_IN_PROGRESS)
             ->latestOfMany();
     }
 
     public function latestPm(): HasOne
     {
-        return $this->hasOne(VacuumMotorPm::class, 'motor_id')->latestOfMany();
+        return $this->hasOne(VacuumMotorPm::class, 'motor_id')
+            ->where(function ($query) {
+                $query->where('motor_id', $this->id)
+                    ->orWhere('removed_motor_id', $this->id);
+            })
+            ->latestOfMany();
     }
 
     public function installations(): HasMany
@@ -84,7 +98,14 @@ class VacuumMotor extends Model
             return null;
         }
 
-        $latest = $this->relationLoaded('latestPm') ? $this->latestPm : $this->latestPm()->first();
+        $latest = VacuumMotorPm::query()
+            ->where(function ($query) {
+                $query->where('motor_id', $this->id)
+                    ->orWhere('removed_motor_id', $this->id)
+                    ->orWhere('replacement_motor_id', $this->id);
+            })
+            ->orderByDesc('id')
+            ->first();
         if ($latest && $latest->status === VacuumMotorPm::STATUS_COMPLETED && $latest->reinstall_date === null && $latest->pm_result_status) {
             return $latest->pm_result_status;
         }

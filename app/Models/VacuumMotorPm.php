@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 
 #[Fillable([
     'motor_id',
+    'removed_motor_id',
     'origin_machine_no',
     'replacement_motor_id',
     'order_number',
@@ -48,6 +49,11 @@ class VacuumMotorPm extends Model
     public function motor(): BelongsTo
     {
         return $this->belongsTo(VacuumMotor::class, 'motor_id');
+    }
+
+    public function removedMotor(): BelongsTo
+    {
+        return $this->belongsTo(VacuumMotor::class, 'removed_motor_id');
     }
 
     public function replacementMotor(): BelongsTo
