@@ -82,11 +82,29 @@ class PmMotorVacuumTest extends TestCase
             'next_pm_date' => VacuumMotor::calculateNextPmDate($missLast)->toDateString(),
         ]);
 
+        // Another MISS: 30 days late; it must appear before the 15-day MISS.
+        $oldMissLast = $today->copy()->subDays(30)->subWeeks(30);
+        VacuumMotor::create([
+            'motor_no' => 'VAC-MISS-OLD',
+            'machine_no' => 'MC-05',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $oldMissLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($oldMissLast)->toDateString(),
+        ]);
+
         // OFF: excluded from PM schedule
         VacuumMotor::create([
             'motor_no' => 'VAC-OFF',
             'machine_no' => 'MC-04',
             'status' => VacuumMotor::STATUS_OFF,
+            'last_pm_date' => null,
+            'next_pm_date' => null,
+        ]);
+
+        VacuumMotor::create([
+            'motor_no' => 'VAC-SPARE',
+            'machine_no' => null,
+            'status' => VacuumMotor::STATUS_SPARE,
             'last_pm_date' => null,
             'next_pm_date' => null,
         ]);
@@ -102,6 +120,15 @@ class PmMotorVacuumTest extends TestCase
         $res->assertSee('VAC-HOLD');
         $res->assertSee('VAC-MISS');
         $res->assertSee('VAC-OFF');
+        $res->assertDontSee('placeholder="VAC-');
+
+        $ordered = $res->viewData('motors')->pluck('motor_no')->all();
+        $this->assertSame('VAC-MISS-OLD', $ordered[0]);
+        $this->assertSame('VAC-MISS', $ordered[1]);
+        $this->assertSame('VAC-OPEN', $ordered[2]);
+        $this->assertSame('VAC-HOLD', $ordered[3]);
+        $this->assertSame('VAC-OFF', $ordered[4]);
+        $this->assertSame('VAC-SPARE', $ordered[5]);
     }
 
     public function test_motor_swap_pm_completion_and_reinstall_updates_statuses_and_30_week_cycle(): void
@@ -187,6 +214,12 @@ class PmMotorVacuumTest extends TestCase
         $staff = $this->staff();
         $admin = $this->staff(RoleName::Administrator->value);
 
+        VacuumMotor::create([
+            'motor_no' => 'VAC-101',
+            'machine_no' => 'MC-OLD',
+            'status' => VacuumMotor::STATUS_RUNNING,
+        ]);
+
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray([
@@ -207,7 +240,7 @@ class PmMotorVacuumTest extends TestCase
             ->assertRedirect(route('reliability.pm-motor-vacuum.index'));
 
         $vac101 = VacuumMotor::where('motor_no', 'VAC-101')->firstOrFail();
-        $this->assertSame('MC-101', $vac101->machine_no);
+        $this->assertSame('MC-OLD', $vac101->machine_no);
         $this->assertSame('RUNNING', $vac101->status);
         $this->assertSame('2027-06-29', $vac101->next_pm_date->toDateString());
         $this->assertDatabaseHas('vacuum_motors', [

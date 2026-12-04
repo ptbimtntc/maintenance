@@ -91,13 +91,39 @@ class VacuumMotorPmController extends Controller
             }
 
             return true;
-        })->sortBy(function (VacuumMotor $m) {
-            // Sort by nearest next_pm_date first; OFF or null next_pm_date go to the bottom.
-            if ($m->status === VacuumMotor::STATUS_OFF || ! $m->next_pm_date) {
-                return '9999-12-31_' . $m->motor_no;
+        })->sort(function (VacuumMotor $a, VacuumMotor $b) use ($today) {
+            $bottomStatuses = [VacuumMotor::STATUS_OFF, VacuumMotor::STATUS_SPARE];
+
+            $aBottom = in_array($a->status, $bottomStatuses, true);
+            $bBottom = in_array($b->status, $bottomStatuses, true);
+
+            if ($aBottom !== $bBottom) {
+                return $aBottom ? 1 : -1;
             }
 
-            return $m->next_pm_date->format('Y-m-d') . '_' . $m->motor_no;
+            if ($aBottom && $bBottom) {
+                return strnatcasecmp($a->motor_no, $b->motor_no);
+            }
+
+            $aMiss = $a->status === VacuumMotor::STATUS_RUNNING
+                && $a->pmStatus($today) === VacuumMotor::PM_MISS;
+            $bMiss = $b->status === VacuumMotor::STATUS_RUNNING
+                && $b->pmStatus($today) === VacuumMotor::PM_MISS;
+
+            if ($aMiss !== $bMiss) {
+                return $aMiss ? -1 : 1;
+            }
+
+            $aRemaining = $a->remainingDays($today);
+            $bRemaining = $b->remainingDays($today);
+            $aRemaining = $aRemaining ?? PHP_INT_MAX;
+            $bRemaining = $bRemaining ?? PHP_INT_MAX;
+
+            if ($aRemaining !== $bRemaining) {
+                return $aRemaining <=> $bRemaining;
+            }
+
+            return strnatcasecmp($a->motor_no, $b->motor_no);
         })->values();
 
         return view('reliability.pm-motor-vacuum.index', [
@@ -493,7 +519,6 @@ class VacuumMotorPmController extends Controller
         }
 
         $data = $request->validate([
-            'reinstall_machine_no' => ['required', 'string', 'max:50'],
             'reinstall_date' => ['required', 'date'],
         ]);
 
@@ -509,7 +534,15 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        $machineNo = trim($data['reinstall_machine_no']);
+        $machineNo = $vacuumMotor->machine_no
+            ?: $pm->origin_machine_no
+            ?: $pm->reinstall_machine_no;
+
+        if (! $machineNo) {
+            throw ValidationException::withMessages([
+                'pm' => 'No. Mesin asal tidak dapat ditentukan. Pertahankan motor pada No. Mesin yang sudah tercatat.',
+            ]);
+        }
 
         DB::transaction(function () use ($request, $vacuumMotor, $pm, $machineNo, $data) {
             /** @var VacuumMotor $motor */
@@ -702,20 +735,23 @@ class VacuumMotorPmController extends Controller
                     ? VacuumMotor::calculateNextPmDate($lastPmDate)
                     : null;
 
+                $existingMotor = VacuumMotor::query()->where('motor_no', $motorNo)->first();
+                $fixedMachineNo = $existingMotor?->machine_no ?: $machineNo;
+
                 $motor = VacuumMotor::updateOrCreate(
                     ['motor_no' => $motorNo],
                     [
-                        'machine_no' => $machineNo,
+                        'machine_no' => $fixedMachineNo,
                         'status' => $status,
                         'last_pm_date' => $lastPmDate?->toDateString(),
                         'next_pm_date' => $nextPmDate?->toDateString(),
                     ]
                 );
 
-                if ($machineNo && ! $motor->installations()->exists()) {
+                if ($fixedMachineNo && ! $motor->installations()->exists()) {
                     VacuumMotorInstallation::create([
                         'motor_id' => $motor->id,
-                        'machine_no' => $machineNo,
+                        'machine_no' => $fixedMachineNo,
                         'installed_at' => ($lastPmDate ?? now())->toDateString(),
                         'action_type' => VacuumMotorInstallation::ACTION_INITIAL,
                         'performed_by' => $request->user()?->id,

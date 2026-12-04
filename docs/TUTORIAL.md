@@ -252,7 +252,7 @@ Plant Manager (pemimpin tertinggi) **tidak muncul** di daftar Employees maupun t
 
 <!-- only:pm-motor-vacuum -->
 ### PM Motor Vacuum
-Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu.
+Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu. Pencarian No. Motor memakai nomor motor persis seperti tersimpan di database, tanpa penambahan prefix. No. Mesin hanya sebagai lokasi tetap motor; nomor ini tidak dapat diubah melalui import, form pertukaran, atau instalasi kembali.
 
 **Memulai pertukaran PM**
 1. Klik motor lama yang berstatus OPEN atau MISS dan memiliki nomor mesin.
@@ -562,6 +562,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-04 | PM Motor Vacuum: pencarian menggunakan nomor motor asli, No. Mesin bersifat tetap/read-only, dan tabel diurutkan berdasarkan keterlambatan serta remaining time PM. |
 | 2026-12-04 | PM Motor Vacuum: alur pertukaran motor kini memisahkan motor lama dengan motor SPARE pengganti; checklist dan part replacement menjadi milik motor SPARE yang dipasang beserta Order Number dan ID transaksi. |
 | 2026-12-01 | Halaman Login dan popup Login pada Guest Viewer: tombol ikon mata untuk menampilkan / menyembunyikan password. |
 | 2026-11-30 | Search & filters menyatu dengan Gallery Employees dalam satu bidang kaca; tombol **Back** diseragamkan di kiri atas semua halaman LOTOTO. |

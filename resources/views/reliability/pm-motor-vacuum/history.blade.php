@@ -12,7 +12,7 @@
         <form method="GET" action="{{ route('reliability.pm-motor-vacuum.history') }}" class="flex flex-wrap items-end gap-2 rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
             <div>
                 <label class="block text-[11px] font-medium text-neutral-600">No. Motor</label>
-                <x-text-input type="text" name="motor_no" value="{{ $filters['motor_no'] }}" placeholder="VAC-..." class="w-36 text-sm" />
+                <x-text-input type="text" name="motor_no" value="{{ $filters['motor_no'] }}" placeholder="Nomor motor" class="w-36 text-sm" />
             </div>
             <div>
                 <label class="block text-[11px] font-medium text-neutral-600">No. Mesin</label>

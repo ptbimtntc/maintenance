@@ -79,7 +79,7 @@ $motorBadge = fn (string $status) => match ($status) {
             <form method="GET" action="{{ route('reliability.pm-motor-vacuum.index') }}" class="flex flex-wrap items-end gap-2">
                 <div>
                     <label class="block text-[11px] font-medium text-neutral-600">No. Motor</label>
-                    <x-text-input type="text" name="motor_no" value="{{ $filters['motor_no'] }}" placeholder="VAC-..." class="w-32 text-sm" />
+                    <x-text-input type="text" name="motor_no" value="{{ $filters['motor_no'] }}" placeholder="Nomor motor" class="w-32 text-sm" />
                 </div>
                 <div>
                     <label class="block text-[11px] font-medium text-neutral-600">No. Mesin</label>

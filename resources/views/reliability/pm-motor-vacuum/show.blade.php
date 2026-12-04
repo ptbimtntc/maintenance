@@ -330,8 +330,8 @@ $partsPayload = $parts->map(fn ($p) => [
                     <form method="POST" action="{{ route('reliability.pm-motor-vacuum.pms.reinstall', [$motor, $awaitingReinstallPm]) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
                         @csrf
                         <div>
-                            <x-input-label for="reinstall_machine_no" value="No. Mesin Tujuan" />
-                            <x-text-input id="reinstall_machine_no" name="reinstall_machine_no" type="text" class="mt-1 block w-full" value="{{ old('reinstall_machine_no') }}" placeholder="Contoh: 9534" required />
+                            <x-input-label value="No. Mesin (Tetap)" />
+                            <x-text-input type="text" class="mt-1 block w-full bg-neutral-100" value="{{ $motor->machine_no ?: $awaitingReinstallPm->origin_machine_no ?: '-' }}" readonly />
                         </div>
                         <div>
                             <x-input-label for="reinstall_date" value="Tanggal Instalasi" />
