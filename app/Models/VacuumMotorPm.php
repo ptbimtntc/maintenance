@@ -94,13 +94,13 @@ class VacuumMotorPm extends Model
     public static function determineResultStatus(Carbon $completedDate, ?Carbon $targetPmDate): string
     {
         if (! $targetPmDate) {
-            return VacuumMotor::PM_FINISH_ON_TIME;
+            return VacuumMotor::PM_HOLD;
         }
 
         $deadline = $targetPmDate->copy()->addDays(VacuumMotor::TOLERANCE_AFTER_DAYS)->startOfDay();
 
         return $completedDate->copy()->startOfDay()->lte($deadline)
-            ? VacuumMotor::PM_FINISH_ON_TIME
-            : VacuumMotor::PM_FINISHED;
+            ? VacuumMotor::PM_OPEN
+            : VacuumMotor::PM_MISS;
     }
 }

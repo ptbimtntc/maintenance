@@ -149,7 +149,7 @@ class PmMotorVacuumTest extends TestCase
         $spareOriginalNext = VacuumMotor::calculateNextPmDate($spareLast)->toDateString();
         $spareMotor = VacuumMotor::create([
             'motor_no' => 'VAC-SPARE-01',
-            'machine_no' => null,
+            'machine_no' => 'SPARE 1',
             'status' => VacuumMotor::STATUS_SPARE,
             'last_pm_date' => $spareLast->toDateString(),
             'next_pm_date' => $spareOriginalNext,
@@ -175,7 +175,9 @@ class PmMotorVacuumTest extends TestCase
         $spareMotor->refresh();
 
         $this->assertSame(VacuumMotor::STATUS_SPARE, $oldMotor->status);
-        $this->assertNull($oldMotor->machine_no);
+        $this->assertSame('SPARE 1', $oldMotor->machine_no);
+        $this->assertNull($oldMotor->last_pm_date);
+        $this->assertNull($oldMotor->next_pm_date);
 
         $this->assertSame(VacuumMotor::STATUS_RUNNING, $spareMotor->status);
         $this->assertSame('MC-10', $spareMotor->machine_no);
@@ -187,7 +189,7 @@ class PmMotorVacuumTest extends TestCase
             ->firstOrFail();
         $this->assertSame(VacuumMotorPm::STATUS_IN_PROGRESS, $pm->status);
 
-        // 3. Complete PM in workshop within 14 days of target_pm_date -> FINISH ON TIME
+        // 3. Complete PM in workshop within 14 days of target_pm_date -> OPEN
         $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.complete', [$oldMotor, $pm]), [
             'pm_completed_date' => $today->toDateString(),
             'notes' => 'Bearing & seal OK',
@@ -195,7 +197,7 @@ class PmMotorVacuumTest extends TestCase
 
         $pm->refresh();
         $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $pm->status);
-        $this->assertSame(VacuumMotor::PM_FINISH_ON_TIME, $pm->pm_result_status);
+        $this->assertSame(VacuumMotor::PM_OPEN, $pm->pm_result_status);
 
         // 4. The spare is the installed PM motor and receives the 30-week cycle.
         $spareMotor->refresh();
@@ -206,7 +208,94 @@ class PmMotorVacuumTest extends TestCase
 
         $oldMotor->refresh();
         $this->assertSame(VacuumMotor::STATUS_SPARE, $oldMotor->status);
-        $this->assertNull($oldMotor->machine_no);
+        $this->assertSame('SPARE 1', $oldMotor->machine_no);
+        $this->assertNull($oldMotor->last_pm_date);
+        $this->assertNull($oldMotor->next_pm_date);
+    }
+
+    public function test_motor_swap_can_be_reversed_without_losing_motor_identity(): void
+    {
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+
+        $motorALast = $today->copy()->subWeeks(30)->subDays(15);
+        $motorA = VacuumMotor::create([
+            'motor_no' => 'A-268G',
+            'machine_no' => 'MC-10',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $motorALast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($motorALast)->toDateString(),
+        ]);
+
+        $motorB = VacuumMotor::create([
+            'motor_no' => 'B-344G',
+            'machine_no' => 'SPARE 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+            'last_pm_date' => null,
+            'next_pm_date' => null,
+        ]);
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $motorA), [
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $motorB->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => 'WO-REVERSE-1',
+        ]);
+
+        $motorA->refresh();
+        $motorB->refresh();
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $motorA->status);
+        $this->assertSame('SPARE 1', $motorA->machine_no);
+        $this->assertNull($motorA->last_pm_date);
+        $this->assertNull($motorA->next_pm_date);
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $motorB->status);
+        $this->assertSame('MC-10', $motorB->machine_no);
+
+        $pm = VacuumMotorPm::where('motor_id', $motorB->id)->firstOrFail();
+        $pm->update([
+            'status' => VacuumMotorPm::STATUS_COMPLETED,
+            'pm_completed_date' => $today->toDateString(),
+            'pm_result_status' => VacuumMotor::PM_OPEN,
+        ]);
+
+        $motorB->refresh();
+        $this->assertSame($today->toDateString(), $motorB->last_pm_date->toDateString());
+        $missDate = $today->copy()->subDays(15);
+        $motorB->update([
+            'last_pm_date' => $missDate->copy()->subWeeks(30)->toDateString(),
+            'next_pm_date' => $missDate->toDateString(),
+        ]);
+
+        $reverseDate = $today->copy()->addDay();
+        $reverseResponse = $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $motorB), [
+            'removal_date' => $reverseDate->toDateString(),
+            'replacement_motor_id' => $motorA->id,
+            'replacement_install_date' => $reverseDate->toDateString(),
+            'order_number' => 'WO-REVERSE-2',
+        ]);
+        $reverseResponse->assertSessionHasNoErrors();
+
+        $motorA->refresh();
+        $motorB->refresh();
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $motorA->status);
+        $this->assertSame('MC-10', $motorA->machine_no);
+        $this->assertSame($reverseDate->toDateString(), $motorA->last_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::calculateNextPmDate($reverseDate)->toDateString(), $motorA->next_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $motorB->status);
+        $this->assertSame('SPARE 1', $motorB->machine_no);
+        $this->assertNull($motorB->last_pm_date);
+        $this->assertNull($motorB->next_pm_date);
+
+        $this->assertDatabaseHas('vacuum_motor_pms', [
+            'motor_id' => $motorB->id,
+            'removed_motor_id' => $motorA->id,
+            'order_number' => 'WO-REVERSE-1',
+        ]);
+        $this->assertDatabaseHas('vacuum_motor_pms', [
+            'motor_id' => $motorA->id,
+            'removed_motor_id' => $motorB->id,
+            'order_number' => 'WO-REVERSE-2',
+        ]);
     }
 
     public function test_admin_can_import_motors_xlsx_and_non_admin_is_forbidden(): void

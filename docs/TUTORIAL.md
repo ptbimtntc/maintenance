@@ -252,12 +252,12 @@ Plant Manager (pemimpin tertinggi) **tidak muncul** di daftar Employees maupun t
 
 <!-- only:pm-motor-vacuum -->
 ### PM Motor Vacuum
-Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu. Pencarian No. Motor memakai nomor motor persis seperti tersimpan di database, tanpa penambahan prefix. No. Mesin hanya sebagai lokasi tetap motor; nomor ini tidak dapat diubah melalui import, form pertukaran, atau instalasi kembali.
+Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu. Pencarian No. Motor memakai nomor motor persis seperti tersimpan di database, tanpa penambahan prefix. No. Mesin hanya sebagai lokasi tetap motor; nomor ini tidak dapat diubah melalui import, form pertukaran, atau instalasi kembali. Status PM hanya **HOLD**, **OPEN**, atau **MISS**.
 
 **Memulai pertukaran PM**
 1. Klik motor lama yang berstatus OPEN atau MISS dan memiliki nomor mesin.
 2. Sistem menampilkan nomor motor lama, nomor mesin asal, pilihan motor SPARE, tanggal pelepasan, tanggal instalasi spare, serta Order Number yang wajib diisi.
-3. Pilih motor SPARE pengganti. Motor lama kemudian berstatus SPARE dan motor spare dipasang pada mesin asal dengan status RUNNING.
+3. Pilih motor SPARE pengganti. Motor lama berpindah ke lokasi SPARE 1 sampai SPARE 5 sesuai slot motor pengganti, berstatus SPARE, dan data Last/Next PM serta status/remaining PM-nya dikosongkan. Motor SPARE dipasang pada mesin asal dengan status RUNNING dan informasi siklus PM-nya dipertahankan atau dimulai sesuai tanggal instalasi.
 4. Isi Preventive Maintenance Checklist pada halaman detail. Checklist dan Part Replacement disimpan sebagai milik motor SPARE yang dipasang, dengan ID transaksi PM dan Order Number yang sama.
 
 Histori motor lama dan motor spare tetap terpisah dan dapat dibuka dari Detail Motor maupun menu Histori. Setelah transaksi dibuat, identitas motor lama dan motor spare tidak saling menimpa; histori PM, checklist, part replacement, dan instalasi sebelumnya tetap tersimpan.

@@ -2,8 +2,6 @@
 $pmBadge = fn (?string $status) => match ($status) {
     'HOLD' => 'bg-neutral-100 text-neutral-700',
     'OPEN' => 'bg-amber-100 text-amber-800',
-    'FINISH ON TIME' => 'bg-success-100 text-success-800',
-    'FINISHED' => 'bg-brand-100 text-brand-800',
     'MISS' => 'bg-danger-100 text-danger-800',
     default => 'bg-neutral-50 text-neutral-400',
 };
@@ -35,7 +33,7 @@ $motorBadge = fn (string $status) => match ($status) {
         @endif
 
         {{-- Summary Dashboard Cards --}}
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 xl:grid-cols-7">
             <div class="rounded-lg border border-neutral-200 bg-white p-3 shadow-xs">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Total Motor</p>
                 <p class="mt-1 text-2xl font-bold text-neutral-900">{{ $summary['total'] }}</p>
@@ -59,14 +57,6 @@ $motorBadge = fn (string $status) => match ($status) {
             <div class="rounded-lg border border-amber-200 bg-amber-50/70 p-3 shadow-xs">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-amber-700">PM OPEN</p>
                 <p class="mt-1 text-2xl font-bold text-amber-800">{{ $summary['pm_open'] }}</p>
-            </div>
-            <div class="rounded-lg border border-brand-200 bg-white p-3 shadow-xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-700">PM FINISHED</p>
-                <p class="mt-1 text-2xl font-bold text-brand-800">{{ $summary['pm_finished'] }}</p>
-            </div>
-            <div class="rounded-lg border border-success-200 bg-white p-3 shadow-xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-success-700">FINISH ON TIME</p>
-                <p class="mt-1 text-2xl font-bold text-success-800">{{ $summary['pm_finish_on_time'] }}</p>
             </div>
             <div class="rounded-lg border border-danger-200 bg-danger-50/70 p-3 shadow-xs">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-danger-700">PM MISS</p>

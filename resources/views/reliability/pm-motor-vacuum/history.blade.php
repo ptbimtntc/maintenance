@@ -26,8 +26,9 @@
                 <label class="block text-[11px] font-medium text-neutral-600">Hasil PM</label>
                 <select name="pm_result_status" class="rounded-md border-neutral-300 text-sm shadow-xs">
                     <option value="">Semua</option>
-                    <option value="FINISH ON TIME" @selected($filters['pm_result_status'] === 'FINISH ON TIME')>FINISH ON TIME</option>
-                    <option value="FINISHED" @selected($filters['pm_result_status'] === 'FINISHED')>FINISHED</option>
+                    <option value="HOLD" @selected($filters['pm_result_status'] === 'HOLD')>HOLD</option>
+                    <option value="OPEN" @selected($filters['pm_result_status'] === 'OPEN')>OPEN</option>
+                    <option value="MISS" @selected($filters['pm_result_status'] === 'MISS')>MISS</option>
                 </select>
             </div>
             <x-button type="submit" variant="secondary">Filter</x-button>

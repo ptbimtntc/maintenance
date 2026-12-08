@@ -49,8 +49,6 @@ class VacuumMotorPmController extends Controller
             'spare' => $allMotors->where('status', VacuumMotor::STATUS_SPARE)->count(),
             'pm_hold' => 0,
             'pm_open' => 0,
-            'pm_finished' => 0,
-            'pm_finish_on_time' => 0,
             'pm_miss' => 0,
         ];
 
@@ -59,8 +57,6 @@ class VacuumMotorPmController extends Controller
             match ($pmStatus) {
                 VacuumMotor::PM_HOLD => $summary['pm_hold']++,
                 VacuumMotor::PM_OPEN => $summary['pm_open']++,
-                VacuumMotor::PM_FINISHED => $summary['pm_finished']++,
-                VacuumMotor::PM_FINISH_ON_TIME => $summary['pm_finish_on_time']++,
                 VacuumMotor::PM_MISS => $summary['pm_miss']++,
                 default => null,
             };
@@ -337,16 +333,33 @@ class VacuumMotorPmController extends Controller
                 ]);
             }
 
-            // 3. Old motor becomes SPARE in workshop (next_pm_date stays until PM completes & reinstalled)
+            $spareSlot = trim((string) $spareMotor->machine_no);
+            if (! preg_match('/^SPARE [1-5]$/i', $spareSlot)) {
+                throw ValidationException::withMessages([
+                    'replacement_motor_id' => 'Motor SPARE harus memiliki lokasi slot SPARE 1 sampai SPARE 5.',
+                ]);
+            }
+
+            // 3. Released motor keeps its installation history but becomes a slot-based SPARE.
             $oldMotor->update([
                 'status' => VacuumMotor::STATUS_SPARE,
-                'machine_no' => null,
+                'machine_no' => $spareSlot,
+                'last_pm_date' => null,
+                'next_pm_date' => null,
             ]);
 
-            // 4. Spare motor becomes RUNNING on originMachine (its own PM cycle is NOT reset!)
+            // 4. Replacement spare becomes RUNNING at the fixed machine location.
+            $spareInstallDate = $spareMotor->last_pm_date
+                ? null
+                : Carbon::parse($data['replacement_install_date']);
+
             $spareMotor->update([
                 'status' => VacuumMotor::STATUS_RUNNING,
                 'machine_no' => $originMachine,
+                'last_pm_date' => $spareInstallDate?->toDateString() ?? $spareMotor->last_pm_date?->toDateString(),
+                'next_pm_date' => $spareInstallDate
+                    ? VacuumMotor::calculateNextPmDate($spareInstallDate)->toDateString()
+                    : $spareMotor->next_pm_date?->toDateString(),
             ]);
 
             // 5. Log installation history for the spare motor

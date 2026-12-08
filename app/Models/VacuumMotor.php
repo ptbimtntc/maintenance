@@ -23,15 +23,11 @@ class VacuumMotor extends Model
 
     public const PM_HOLD = 'HOLD';
     public const PM_OPEN = 'OPEN';
-    public const PM_FINISH_ON_TIME = 'FINISH ON TIME';
-    public const PM_FINISHED = 'FINISHED';
     public const PM_MISS = 'MISS';
 
     public const PM_STATUSES = [
         self::PM_HOLD,
         self::PM_OPEN,
-        self::PM_FINISH_ON_TIME,
-        self::PM_FINISHED,
         self::PM_MISS,
     ];
 
@@ -86,20 +82,8 @@ class VacuumMotor extends Model
      */
     public function pmStatus(?Carbon $today = null): ?string
     {
-        if ($this->status === self::STATUS_OFF) {
+        if (in_array($this->status, [self::STATUS_OFF, self::STATUS_SPARE], true)) {
             return null;
-        }
-
-        $latest = VacuumMotorPm::query()
-            ->where(function ($query) {
-                $query->where('motor_id', $this->id)
-                    ->orWhere('removed_motor_id', $this->id)
-                    ->orWhere('replacement_motor_id', $this->id);
-            })
-            ->orderByDesc('id')
-            ->first();
-        if ($latest && $latest->status === VacuumMotorPm::STATUS_COMPLETED && $latest->reinstall_date === null && $latest->pm_result_status) {
-            return $latest->pm_result_status;
         }
 
         if (! $this->next_pm_date) {
