@@ -470,7 +470,6 @@ Route::middleware(['auth', 'verified'])
         Route::get('/', [VacuumMotorPmController::class, 'index'])->name('index');
         Route::get('/history', [VacuumMotorPmController::class, 'history'])->name('history');
         Route::get('/export', [VacuumMotorPmController::class, 'export'])->name('export');
-        Route::post('/import', [VacuumMotorPmController::class, 'import'])->name('import');
         Route::get('/{vacuumMotor}', [VacuumMotorPmController::class, 'show'])->name('show');
         Route::post('/{vacuumMotor}/swap', [VacuumMotorPmController::class, 'storeSwap'])->name('swap');
         Route::post('/{vacuumMotor}/pms/{pm}/complete', [VacuumMotorPmController::class, 'completePm'])->name('pms.complete');
@@ -482,6 +481,9 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->
     ->name('reliability.master-data.')
     ->group(function () {
         Route::get('/', [ReliabilityMasterDataController::class, 'index'])->name('index');
+        Route::post('/motors', [ReliabilityMasterDataController::class, 'storeMotor'])->name('motors.store');
+        Route::put('/motors/{motor}', [ReliabilityMasterDataController::class, 'updateMotor'])->name('motors.update');
+        Route::delete('/motors/{motor}', [ReliabilityMasterDataController::class, 'destroyMotor'])->name('motors.destroy');
         Route::post('/checklist', [ReliabilityMasterDataController::class, 'storeChecklistItem'])->name('checklist.store');
         Route::put('/checklist/{item}', [ReliabilityMasterDataController::class, 'updateChecklistItem'])->name('checklist.update');
         Route::delete('/checklist/{item}', [ReliabilityMasterDataController::class, 'destroyChecklistItem'])->name('checklist.destroy');

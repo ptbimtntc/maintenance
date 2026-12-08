@@ -114,15 +114,6 @@ $motorBadge = fn (string $status) => match ($status) {
                 @can('export', \App\Models\VacuumMotor::class)
                     <x-button variant="secondary" href="{{ route('reliability.pm-motor-vacuum.export') }}">Export XLSX</x-button>
                 @endcan
-                @can('import', \App\Models\VacuumMotor::class)
-                    <form method="POST" action="{{ route('reliability.pm-motor-vacuum.import') }}" enctype="multipart/form-data">
-                        @csrf
-                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs transition hover:bg-neutral-50">
-                            Import Motor XLSX/CSV
-                            <input type="file" name="file" accept=".xlsx,.csv,.txt" class="hidden" onchange="this.form.requestSubmit()">
-                        </label>
-                    </form>
-                @endcan
             </div>
         </div>
 
@@ -172,7 +163,7 @@ $motorBadge = fn (string $status) => match ($status) {
                     @empty
                         <tr>
                             <td colspan="8" class="px-4 py-10 text-center text-neutral-500">
-                                Belum ada data motor vacuum. Silakan impor database awal motor vacuum (format .xlsx) oleh Administrator.
+                                Belum ada data motor vacuum. Administrator dapat menambahkan motor melalui Reliability → Master Database Motor Vacuum.
                             </td>
                         </tr>
                     @endforelse

@@ -62,7 +62,7 @@ enum SidebarMenu: string
             self::DevelopmentPlans => 'Development Plans',
             self::Lototo => 'LOTOTO',
             self::PmMotorVacuum => 'PM MOTOR VACUUM',
-            self::PmMotorVacuumMasterData => 'Master Data',
+            self::PmMotorVacuumMasterData => 'Master Database Motor Vacuum',
             self::Reports => 'Reports',
             self::News => 'News',
             self::Help => 'Help',

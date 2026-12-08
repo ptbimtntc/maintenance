@@ -62,6 +62,77 @@ class PmMotorVacuumTest extends TestCase
         $this->actingAs($admin)->get(route('reliability.master-data.parts.export'))->assertOk();
     }
 
+    public function test_admin_motor_master_crud_syncs_pm_table_and_preserves_history(): void
+    {
+        $staff = $this->staff();
+        $admin = $this->staff(RoleName::Administrator->value);
+
+        $this->actingAs($staff)
+            ->get(route('reliability.master-data.index', ['tab' => 'motors']))
+            ->assertForbidden();
+
+        $this->actingAs($admin)->post(route('reliability.master-data.motors.store'), [
+            'motor_no' => '268G',
+            'machine_no' => '9534',
+            'status' => 'RUNNING',
+            'last_pm_date' => '2026-12-01',
+            'next_pm_date' => '2027-06-29',
+        ])->assertRedirect();
+
+        $motor = VacuumMotor::where('motor_no', '268G')->firstOrFail();
+        $motorRow = $motor->fresh();
+        $this->assertSame('268G', $motorRow->motor_no);
+        $this->assertSame('9534', $motorRow->machine_no);
+        $this->assertSame('RUNNING', $motorRow->status);
+        $this->assertSame('2026-12-01', $motorRow->last_pm_date->toDateString());
+        $this->assertSame('2027-06-29', $motorRow->next_pm_date->toDateString());
+
+        $this->actingAs($admin)->put(route('reliability.master-data.motors.update', $motor), [
+            'motor_no' => '268G-NEW',
+            'machine_no' => '9535',
+            'status' => 'RUNNING',
+            'last_pm_date' => '2026-12-08',
+            'next_pm_date' => '2027-07-06',
+        ])->assertRedirect();
+
+        $motor->refresh();
+        $this->assertSame('268G-NEW', $motor->motor_no);
+        $this->assertSame('9535', $motor->machine_no);
+
+        $pmResponse = $this->actingAs($staff)->get(route('reliability.pm-motor-vacuum.index'));
+        $pmResponse->assertOk();
+        $pmResponse->assertSee('268G-NEW');
+        $pmResponse->assertSee('9535');
+
+        $motorWithoutHistory = VacuumMotor::create([
+            'motor_no' => 'DELETE-ME',
+            'machine_no' => null,
+            'status' => 'OFF',
+        ]);
+        $this->actingAs($admin)
+            ->delete(route('reliability.master-data.motors.destroy', $motorWithoutHistory))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('vacuum_motors', ['id' => $motorWithoutHistory->id]);
+
+        $motorWithHistory = VacuumMotor::create([
+            'motor_no' => 'KEEP-HISTORY',
+            'machine_no' => '9536',
+            'status' => 'RUNNING',
+        ]);
+        VacuumMotorPm::create([
+            'motor_id' => $motorWithHistory->id,
+            'removed_motor_id' => $motorWithHistory->id,
+            'origin_machine_no' => '9536',
+            'order_number' => '12345678',
+            'status' => VacuumMotorPm::STATUS_COMPLETED,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('reliability.master-data.motors.destroy', $motorWithHistory))
+            ->assertSessionHasErrors('motor');
+        $this->assertDatabaseHas('vacuum_motors', ['motor_no' => 'KEEP-HISTORY']);
+    }
+
     public function test_pm_cycle_30_weeks_and_status_calculations(): void
     {
         $staff = $this->staff();
@@ -327,71 +398,14 @@ class PmMotorVacuumTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_import_motors_xlsx_and_non_admin_is_forbidden(): void
-    {
-        $staff = $this->staff();
-        $admin = $this->staff(RoleName::Administrator->value);
-
-        VacuumMotor::create([
-            'motor_no' => 'VAC-101',
-            'machine_no' => 'MC-OLD',
-            'status' => VacuumMotor::STATUS_RUNNING,
-        ]);
-
-        $spreadsheet = new Spreadsheet;
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->fromArray([
-            ['No. Motor Vacuum', 'No. Mesin', 'Last PM Date', 'Status Motor'],
-            ['VAC-101', 'MC-101', '2026-12-01', 'RUNNING'],
-            ['VAC-102', 'MC-102', '', 'OFF'],
-            ['VAC-103', '', '2026-11-01', 'SPARE'],
-        ]);
-
-        $path = tempnam(sys_get_temp_dir(), 'vac_import_') . '.xlsx';
-        (new Xlsx($spreadsheet))->save($path);
-        $file = new UploadedFile($path, 'motors.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
-
-        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.import'), ['file' => $file])
-            ->assertForbidden();
-
-        $this->actingAs($admin)->post(route('reliability.pm-motor-vacuum.import'), ['file' => $file])
-            ->assertRedirect(route('reliability.pm-motor-vacuum.index'));
-
-        $vac101 = VacuumMotor::where('motor_no', 'VAC-101')->firstOrFail();
-        $this->assertSame('MC-OLD', $vac101->machine_no);
-        $this->assertSame('RUNNING', $vac101->status);
-        $this->assertSame('2027-06-29', $vac101->next_pm_date->toDateString());
-        $this->assertDatabaseHas('vacuum_motors', [
-            'motor_no' => 'VAC-102',
-            'status' => 'OFF',
-            'next_pm_date' => null,
-        ]);
-        $this->assertDatabaseHas('vacuum_motors', [
-            'motor_no' => 'VAC-103',
-            'status' => 'SPARE',
-        ]);
-    }
-
-    public function test_motor_import_rejects_duplicate_motor_numbers(): void
+    public function test_motor_import_route_is_removed_from_pm_motor_vacuum(): void
     {
         $admin = $this->staff(RoleName::Administrator->value);
-
-        $spreadsheet = new Spreadsheet;
-        $spreadsheet->getActiveSheet()->fromArray([
-            ['No. Motor Vacuum', 'No. Mesin', 'Status Motor'],
-            ['268G', '9534', 'RUNNING'],
-            ['268G', '9534', 'RUNNING'],
-        ]);
-
-        $path = tempnam(sys_get_temp_dir(), 'vac_duplicate_') . '.xlsx';
-        (new Xlsx($spreadsheet))->save($path);
-        $file = new UploadedFile($path, 'duplicate.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
 
         $this->actingAs($admin)
-            ->post(route('reliability.pm-motor-vacuum.import'), ['file' => $file])
-            ->assertSessionHasErrors('file');
-
-        $this->assertDatabaseMissing('vacuum_motors', ['motor_no' => '268G']);
+            ->get(route('reliability.pm-motor-vacuum.index'))
+            ->assertOk()
+            ->assertDontSee('Import Motor XLSX');
     }
 
     public function test_seeders_import_exact_268_motors_checklist_and_parts(): void

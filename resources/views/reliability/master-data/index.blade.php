@@ -18,21 +18,104 @@
 
         {{-- Navigation Tabs --}}
         <div class="flex flex-wrap items-center gap-2 border-b border-neutral-200 pb-2">
+            <a href="{{ route('reliability.master-data.index', ['tab' => 'motors']) }}"
+               class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'motors' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
+                A. Master Database Motor Vacuum ({{ $motors->count() }})
+            </a>
             <a href="{{ route('reliability.master-data.index', ['tab' => 'checklist']) }}"
                class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'checklist' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
-                A. Master Checklist PM ({{ $checklistItems->count() }})
+                B. Master Checklist PM ({{ $checklistItems->count() }})
             </a>
             <a href="{{ route('reliability.master-data.index', ['tab' => 'parts']) }}"
                class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'parts' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
-                B. Master Part &amp; Harga ({{ $parts->count() }})
+                C. Master Part &amp; Harga ({{ $parts->count() }})
             </a>
             <a href="{{ route('reliability.master-data.index', ['tab' => 'retention']) }}"
                class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'retention' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
-                C. Pengaturan Retensi Checklist
+                D. Pengaturan Retensi Checklist
             </a>
         </div>
 
-        {{-- TAB A: Master Checklist PM --}}
+        {{-- TAB A: Master Database Motor Vacuum --}}
+        @if ($tab === 'motors')
+            <div class="space-y-4">
+                <form method="POST" action="{{ route('reliability.master-data.motors.store') }}" class="rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
+                    @csrf
+                    <h2 class="mb-3 text-sm font-semibold text-neutral-900">Tambah Motor Vacuum</h2>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end">
+                        <div>
+                            <x-input-label for="motor_no" value="No. Motor Vacuum" />
+                            <x-text-input id="motor_no" name="motor_no" type="text" class="mt-1 w-full text-sm" value="{{ old('motor_no') }}" required />
+                        </div>
+                        <div>
+                            <x-input-label for="machine_no" value="Lokasi Pemasangan" />
+                            <x-text-input id="machine_no" name="machine_no" type="text" class="mt-1 w-full text-sm" value="{{ old('machine_no') }}" placeholder="9534 / SPARE 1" />
+                        </div>
+                        <div>
+                            <x-input-label for="status" value="Status Motor" />
+                            <select id="status" name="status" class="mt-1 w-full rounded-md border-neutral-300 text-sm" required>
+                                @foreach (\App\Models\VacuumMotor::STATUSES as $status)
+                                    <option value="{{ $status }}" @selected(old('status') === $status)>{{ $status }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="last_pm_date" value="Last PM Date" />
+                            <x-text-input id="last_pm_date" name="last_pm_date" type="date" class="mt-1 w-full text-sm" value="{{ old('last_pm_date') }}" />
+                        </div>
+                        <div>
+                            <x-primary-button type="submit" class="w-full justify-center">Tambah Motor</x-primary-button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-md">
+                    <table class="min-w-full divide-y divide-neutral-200 text-sm">
+                        <thead class="bg-neutral-50 text-left text-xs font-semibold uppercase text-neutral-500">
+                            <tr>
+                                <th class="px-3 py-2">No. Motor Vacuum</th>
+                                <th class="px-3 py-2">Lokasi Pemasangan</th>
+                                <th class="px-3 py-2">Status Motor</th>
+                                <th class="px-3 py-2">Last PM Date</th>
+                                <th class="px-3 py-2">Next PM Date</th>
+                                <th class="px-3 py-2 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-100">
+                            @forelse ($motors as $motor)
+                                <tr>
+                                    <form method="POST" action="{{ route('reliability.master-data.motors.update', $motor) }}">
+                                        @csrf @method('PUT')
+                                        <td class="px-3 py-2"><input type="text" name="motor_no" value="{{ $motor->motor_no }}" class="w-32 rounded border-neutral-300 text-xs" required></td>
+                                        <td class="px-3 py-2"><input type="text" name="machine_no" value="{{ $motor->machine_no }}" class="w-32 rounded border-neutral-300 text-xs"></td>
+                                        <td class="px-3 py-2">
+                                            <select name="status" class="rounded border-neutral-300 text-xs">
+                                                @foreach (\App\Models\VacuumMotor::STATUSES as $status)
+                                                    <option value="{{ $status }}" @selected($motor->status === $status)>{{ $status }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td class="px-3 py-2"><input type="date" name="last_pm_date" value="{{ $motor->last_pm_date?->toDateString() }}" class="rounded border-neutral-300 text-xs"></td>
+                                        <td class="px-3 py-2"><input type="date" name="next_pm_date" value="{{ $motor->next_pm_date?->toDateString() }}" class="rounded border-neutral-300 text-xs"></td>
+                                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                                            <button type="submit" class="rounded bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">Simpan</button>
+                                    </form>
+                                            <form method="POST" action="{{ route('reliability.master-data.motors.destroy', $motor) }}" class="inline" data-confirm="Hapus motor tanpa histori? Motor dengan histori tidak boleh dihapus.">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="rounded bg-danger-50 px-2 py-1 text-xs font-medium text-danger-700">Hapus</button>
+                                            </form>
+                                        </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="px-3 py-8 text-center text-neutral-500">Belum ada data motor vacuum.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
+        {{-- TAB B: Master Checklist PM --}}
         @if ($tab === 'checklist')
             <div class="space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
