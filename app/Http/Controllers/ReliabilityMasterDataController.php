@@ -25,6 +25,13 @@ class ReliabilityMasterDataController extends Controller
 {
     use ExportsSpreadsheet;
 
+    public function checklistIndex(Request $request): View
+    {
+        $request->merge(['tab' => 'checklist']);
+
+        return $this->index($request);
+    }
+
     public function index(Request $request): View
     {
         $tab = $request->string('tab', 'motors')->toString();

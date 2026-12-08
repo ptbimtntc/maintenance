@@ -21,7 +21,7 @@ $signatoriesActive = request()->routeIs('signatories.*');
 $developmentPlansActive = request()->routeIs('development-plans.*');
 $lototoActive = request()->routeIs('safety.lototo.*');
 $pmMotorVacuumActive = request()->routeIs('reliability.pm-motor-vacuum.*');
-$reliabilityMasterDataActive = request()->routeIs('reliability.master-data.*');
+$reliabilityMasterDataActive = request()->routeIs('reliability.master-data.index') || request()->routeIs('reliability.master-data.motors.*');
 $reportsActive = request()->routeIs('reports.*');
 $userManagementActive = request()->routeIs('admin.users.*');
 $roleManagementActive = request()->routeIs('admin.roles.*');
@@ -74,6 +74,7 @@ $showDevelopmentPlans = $canViewDevelopmentPlans && $visible(\App\Enums\SidebarM
 $showLototo = $canViewSafety && $visible(\App\Enums\SidebarMenu::Lototo);
 $showPmMotorVacuum = ! $isGuest && $visible(\App\Enums\SidebarMenu::PmMotorVacuum);
 $showReliabilityMasterData = $canManageMasterData && $visible(\App\Enums\SidebarMenu::PmMotorVacuumMasterData);
+$showReliabilityMasterChecklist = $canManageMasterData && $visible(\App\Enums\SidebarMenu::PmMotorVacuumMasterChecklist);
 $showReports = $canViewReports && $visible(\App\Enums\SidebarMenu::Reports);
 $showNews = $canManageNews && $visible(\App\Enums\SidebarMenu::News);
 $showHelp = $visible(\App\Enums\SidebarMenu::Help);
@@ -85,7 +86,7 @@ $showOrganizationSection = $showEmployees || $showOrgChart || $showQrCodes || $s
 $showCompetencySection = $showJobDescriptions || $showSkills || $showSkillMatrix || $showCompetencyGap;
 $showTrainingSection = $showTrainingManagement || $showTrainingCalendar || $showTrainingRecords || $showCertificates || $showRecertification || $showSignatories || $showDevelopmentPlans;
 $showSafetySection = $showLototo;
-$showReliabilitySection = $showPmMotorVacuum || $showReliabilityMasterData;
+$showReliabilitySection = $showPmMotorVacuum || $showReliabilityMasterData || $showReliabilityMasterChecklist;
 $showInsightsSection = $showReports || $canManageUsers || $canManageSettings || $showNews;
 
 // Each collapsible group starts open automatically when the current page
@@ -277,6 +278,11 @@ $mobile = $mobile ?? false;
                 @if ($showPmMotorVacuum)
                     <x-nav-item :href="route('reliability.pm-motor-vacuum.index')" :active="$pmMotorVacuumActive" icon="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.014a3.375 3.375 0 013.375 3.375c0 .174-.024.35-.014.523M11.42 15.17l1.008-1.24">
                         PM MOTOR VACUUM
+                    </x-nav-item>
+                @endif
+                @if ($showReliabilityMasterChecklist)
+                    <x-nav-item :href="route('reliability.master-data.checklist-page')" :active="request()->routeIs('reliability.master-data.checklist-page') || request()->routeIs('reliability.master-data.checklist.*')" icon="M9 12.75l2.25 2.25L15 11.25M5.25 5.25h13.5v13.5H5.25z">
+                        Master Checklist PM Motor Vacuum
                     </x-nav-item>
                 @endif
                 @if ($showReliabilityMasterData)

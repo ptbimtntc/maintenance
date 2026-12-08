@@ -481,6 +481,7 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->
     ->name('reliability.master-data.')
     ->group(function () {
         Route::get('/', [ReliabilityMasterDataController::class, 'index'])->name('index');
+        Route::get('/checklist-page', [ReliabilityMasterDataController::class, 'checklistIndex'])->name('checklist-page');
         Route::post('/motors', [ReliabilityMasterDataController::class, 'storeMotor'])->name('motors.store');
         Route::put('/motors/{motor}', [ReliabilityMasterDataController::class, 'updateMotor'])->name('motors.update');
         Route::delete('/motors/{motor}', [ReliabilityMasterDataController::class, 'destroyMotor'])->name('motors.destroy');

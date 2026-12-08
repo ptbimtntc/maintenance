@@ -133,6 +133,47 @@ class PmMotorVacuumTest extends TestCase
         $this->assertDatabaseHas('vacuum_motors', ['motor_no' => 'KEEP-HISTORY']);
     }
 
+    public function test_admin_master_checklist_menu_and_crud(): void
+    {
+        $staff = $this->staff();
+        $admin = $this->staff(RoleName::Administrator->value);
+
+        $this->actingAs($staff)
+            ->get(route('reliability.master-data.checklist-page'))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get(route('reliability.master-data.checklist-page'))
+            ->assertOk()
+            ->assertSee('Master Checklist PM');
+
+        $this->actingAs($admin)->post(route('reliability.master-data.checklist.store'), [
+            'section' => 'Motor',
+            'item_name' => 'Check bearing',
+            'standard' => 'No abnormal noise',
+            'has_check' => '1',
+        ])->assertRedirect();
+
+        $item = \App\Models\VacuumPmChecklistItem::where('item_name', 'Check bearing')->firstOrFail();
+
+        $this->actingAs($admin)->put(route('reliability.master-data.checklist.update', $item), [
+            'section' => 'Motor',
+            'item_name' => 'Check bearing and seal',
+            'standard' => 'No leak',
+            'has_check' => '1',
+            'sort_order' => 99,
+        ])->assertRedirect();
+
+        $item->refresh();
+        $this->assertSame('Check bearing and seal', $item->item_name);
+
+        $this->actingAs($admin)
+            ->delete(route('reliability.master-data.checklist.destroy', $item))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('vacuum_pm_checklist_items', ['id' => $item->id]);
+    }
+
     public function test_pm_cycle_30_weeks_and_status_calculations(): void
     {
         $staff = $this->staff();

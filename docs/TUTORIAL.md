@@ -564,6 +564,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-08 | Master Checklist PM Motor Vacuum: Admin dapat melihat, menambah, mengedit, dan menghapus item checklist melalui menu Reliability terpisah. |
 | 2026-12-08 | Master Database Motor Vacuum: Admin dapat CRUD motor dan sinkronkan ke PM MOTOR VACUUM; import motor XLSX pada PM dihapus; motor berhistori diproteksi agar tidak terhapus. |
 | 2026-12-08 | PM Motor Vacuum: Order Number tepat 8 digit angka; import motor divalidasi; export Master Checklist dan Master Part & Harga tersedia; Master Data dibatasi untuk Admin. |
 | 2026-12-04 | PM Motor Vacuum: pencarian menggunakan nomor motor asli, No. Mesin bersifat tetap/read-only, dan tabel diurutkan berdasarkan keterlambatan serta remaining time PM. |
