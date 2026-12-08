@@ -89,7 +89,7 @@ $partsPayload = $parts->map(fn ($p) => [
                             </div>
                             <div>
                                 <x-input-label for="order_number" value="Order Number (Wajib)" />
-                                <x-text-input id="order_number" name="order_number" type="text" class="mt-1 block w-full" value="{{ old('order_number') }}" placeholder="Contoh: WO-2026-001" required />
+                                <x-text-input id="order_number" name="order_number" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" class="mt-1 block w-full" value="{{ old('order_number') }}" placeholder="Contoh: 12345678" required />
                                 <x-input-error :messages="$errors->get('order_number')" class="mt-1" />
                             </div>
                             <div>

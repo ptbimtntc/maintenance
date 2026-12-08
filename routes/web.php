@@ -486,11 +486,13 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->
         Route::put('/checklist/{item}', [ReliabilityMasterDataController::class, 'updateChecklistItem'])->name('checklist.update');
         Route::delete('/checklist/{item}', [ReliabilityMasterDataController::class, 'destroyChecklistItem'])->name('checklist.destroy');
         Route::post('/checklist/import', [ReliabilityMasterDataController::class, 'importChecklist'])->name('checklist.import');
+        Route::get('/checklist/export', [ReliabilityMasterDataController::class, 'exportChecklist'])->name('checklist.export');
 
         Route::post('/parts', [ReliabilityMasterDataController::class, 'storePart'])->name('parts.store');
         Route::put('/parts/{part}', [ReliabilityMasterDataController::class, 'updatePart'])->name('parts.update');
         Route::delete('/parts/{part}', [ReliabilityMasterDataController::class, 'destroyPart'])->name('parts.destroy');
         Route::post('/parts/import', [ReliabilityMasterDataController::class, 'importParts'])->name('parts.import');
+        Route::get('/parts/export', [ReliabilityMasterDataController::class, 'exportParts'])->name('parts.export');
 
         Route::put('/retention', [ReliabilityMasterDataController::class, 'updateRetention'])->name('retention.update');
         Route::post('/retention/archive', [ReliabilityMasterDataController::class, 'archiveChecklists'])->name('retention.archive');

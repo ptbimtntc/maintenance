@@ -204,7 +204,7 @@ class VacuumMotorPmController extends Controller
             'removal_date' => ['required', 'date'],
             'replacement_motor_id' => ['required', 'integer', 'exists:vacuum_motors,id'],
             'replacement_install_date' => ['required', 'date'],
-            'order_number' => ['required', 'string', 'max:100'],
+            'order_number' => ['required', 'string', 'size:8', 'regex:/^\d{8}$/'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
@@ -720,10 +720,47 @@ class VacuumMotorPmController extends Controller
                 ->withErrors(['file' => 'Format kolom Excel tidak sesuai. Kolom wajib: No. Motor Vacuum, Status Motor.']);
         }
 
+        $seenMotorNumbers = [];
+        $preparedRows = [];
+
+        foreach (array_slice($rows, 0) as $rowIndex => $row) {
+            $motorNo = trim((string) ($row[$colMotor] ?? ''));
+            $statusRaw = strtoupper(trim((string) ($row[$colStatus] ?? '')));
+
+            if ($motorNo === '' && $statusRaw === '') {
+                continue;
+            }
+
+            if ($motorNo === '') {
+                throw ValidationException::withMessages([
+                    'file' => 'Baris '.($rowIndex + 2).' memiliki No. Motor Vacuum kosong.',
+                ]);
+            }
+
+            if (isset($seenMotorNumbers[$motorNo])) {
+                throw ValidationException::withMessages([
+                    'file' => "No. Motor Vacuum duplikat dalam file: {$motorNo}.",
+                ]);
+            }
+            $seenMotorNumbers[$motorNo] = true;
+
+            if (! in_array($statusRaw, VacuumMotor::STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'file' => "Status Motor pada baris ".($rowIndex + 2)." tidak valid: {$statusRaw}. Gunakan RUNNING, OFF, atau SPARE.",
+                ]);
+            }
+
+            $preparedRows[] = [$row, $motorNo, $statusRaw];
+        }
+
+        if (empty($preparedRows)) {
+            return redirect()->route('reliability.pm-motor-vacuum.index')
+                ->withErrors(['file' => 'File tidak memiliki data motor yang dapat diproses.']);
+        }
+
         $imported = 0;
-        DB::transaction(function () use ($rows, $colMotor, $colMachine, $colLastPm, $colStatus, $request, &$imported) {
-            foreach ($rows as $row) {
-                $motorNo = trim((string) ($row[$colMotor] ?? ''));
+        DB::transaction(function () use ($preparedRows, $colMotor, $colMachine, $colLastPm, $colStatus, $request, &$imported) {
+            foreach ($preparedRows as [$row, $motorNo, $statusRaw]) {
                 if ($motorNo === '') {
                     continue;
                 }

@@ -47,6 +47,21 @@ class PmMotorVacuumTest extends TestCase
         $response->assertSee('Total Motor');
     }
 
+    public function test_staff_can_use_pm_but_only_admin_can_access_master_data_and_exports(): void
+    {
+        $staff = $this->staff();
+        $admin = $this->staff(RoleName::Administrator->value);
+
+        $this->actingAs($staff)->get(route('reliability.pm-motor-vacuum.index'))->assertOk();
+        $this->actingAs($staff)->get(route('reliability.master-data.index'))->assertForbidden();
+        $this->actingAs($staff)->get(route('reliability.master-data.checklist.export'))->assertForbidden();
+        $this->actingAs($staff)->get(route('reliability.master-data.parts.export'))->assertForbidden();
+
+        $this->actingAs($admin)->get(route('reliability.master-data.index'))->assertOk();
+        $this->actingAs($admin)->get(route('reliability.master-data.checklist.export'))->assertOk();
+        $this->actingAs($admin)->get(route('reliability.master-data.parts.export'))->assertOk();
+    }
+
     public function test_pm_cycle_30_weeks_and_status_calculations(): void
     {
         $staff = $this->staff();
@@ -163,12 +178,26 @@ class PmMotorVacuumTest extends TestCase
             'order_number' => '',
         ])->assertSessionHasErrors('order_number');
 
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $oldMotor), [
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '1234ABC',
+        ])->assertSessionHasErrors('order_number');
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $oldMotor), [
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '1234567',
+        ])->assertSessionHasErrors('order_number');
+
         // 2. Valid swap
         $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $oldMotor), [
             'removal_date' => $today->toDateString(),
             'replacement_motor_id' => $spareMotor->id,
             'replacement_install_date' => $today->toDateString(),
-            'order_number' => 'WO-PM-100',
+            'order_number' => '10010010',
         ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
 
         $oldMotor->refresh();
@@ -239,7 +268,7 @@ class PmMotorVacuumTest extends TestCase
             'removal_date' => $today->toDateString(),
             'replacement_motor_id' => $motorB->id,
             'replacement_install_date' => $today->toDateString(),
-            'order_number' => 'WO-REVERSE-1',
+            'order_number' => '12345671',
         ]);
 
         $motorA->refresh();
@@ -271,7 +300,7 @@ class PmMotorVacuumTest extends TestCase
             'removal_date' => $reverseDate->toDateString(),
             'replacement_motor_id' => $motorA->id,
             'replacement_install_date' => $reverseDate->toDateString(),
-            'order_number' => 'WO-REVERSE-2',
+            'order_number' => '12345672',
         ]);
         $reverseResponse->assertSessionHasNoErrors();
 
@@ -289,12 +318,12 @@ class PmMotorVacuumTest extends TestCase
         $this->assertDatabaseHas('vacuum_motor_pms', [
             'motor_id' => $motorB->id,
             'removed_motor_id' => $motorA->id,
-            'order_number' => 'WO-REVERSE-1',
+            'order_number' => '12345671',
         ]);
         $this->assertDatabaseHas('vacuum_motor_pms', [
             'motor_id' => $motorA->id,
             'removed_motor_id' => $motorB->id,
-            'order_number' => 'WO-REVERSE-2',
+            'order_number' => '12345672',
         ]);
     }
 
@@ -343,6 +372,28 @@ class PmMotorVacuumTest extends TestCase
         ]);
     }
 
+    public function test_motor_import_rejects_duplicate_motor_numbers(): void
+    {
+        $admin = $this->staff(RoleName::Administrator->value);
+
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getActiveSheet()->fromArray([
+            ['No. Motor Vacuum', 'No. Mesin', 'Status Motor'],
+            ['268G', '9534', 'RUNNING'],
+            ['268G', '9534', 'RUNNING'],
+        ]);
+
+        $path = tempnam(sys_get_temp_dir(), 'vac_duplicate_') . '.xlsx';
+        (new Xlsx($spreadsheet))->save($path);
+        $file = new UploadedFile($path, 'duplicate.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->actingAs($admin)
+            ->post(route('reliability.pm-motor-vacuum.import'), ['file' => $file])
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseMissing('vacuum_motors', ['motor_no' => '268G']);
+    }
+
     public function test_seeders_import_exact_268_motors_checklist_and_parts(): void
     {
         $this->seed(\Database\Seeders\VacuumMotorSeeder::class);
@@ -387,7 +438,7 @@ class PmMotorVacuumTest extends TestCase
             'removal_date' => $today->toDateString(),
             'replacement_motor_id' => $spare->id,
             'replacement_install_date' => $today->toDateString(),
-            'order_number' => 'WO-2026-999',
+            'order_number' => '20269999',
         ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $motor));
 
         $pm = VacuumMotorPm::where('motor_id', $spare->id)

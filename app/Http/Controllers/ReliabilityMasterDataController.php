@@ -8,6 +8,8 @@ use App\Models\VacuumPart;
 use App\Models\VacuumPmChecklistArchive;
 use App\Models\VacuumPmChecklistItem;
 use App\Models\VacuumPmChecklistResult;
+use App\Concerns\ExportsSpreadsheet;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +18,8 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 
 class ReliabilityMasterDataController extends Controller
 {
+    use ExportsSpreadsheet;
+
     public function index(Request $request): View
     {
         $tab = $request->string('tab', 'checklist')->toString();
@@ -56,6 +60,51 @@ class ReliabilityMasterDataController extends Controller
             'archivedDeletableCount' => $archivedDeletableCount,
             'archives' => $archives,
         ]);
+    }
+
+    public function exportChecklist(): StreamedResponse
+    {
+        $rows = VacuumPmChecklistItem::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (VacuumPmChecklistItem $item) => [
+                $item->sort_order,
+                $item->section,
+                $item->item_name,
+                $item->standard,
+                $item->has_clean ? 'Ya' : 'Tidak',
+                $item->has_check ? 'Ya' : 'Tidak',
+                $item->has_lub ? 'Ya' : 'Tidak',
+                $item->has_repl ? 'Ya' : 'Tidak',
+                $item->is_active ? 'Aktif' : 'Nonaktif',
+            ]);
+
+        return $this->streamXlsx(
+            'master-checklist-pm-motor-vacuum-'.now()->format('Y-m-d').'.xlsx',
+            ['Urutan', 'Pos', 'Item', 'Specification', 'Clean', 'Check', 'Lub.', 'Repl', 'Status'],
+            $rows
+        );
+    }
+
+    public function exportParts(): StreamedResponse
+    {
+        $rows = VacuumPart::query()
+            ->orderBy('part_name')
+            ->get()
+            ->map(fn (VacuumPart $part) => [
+                $part->part_code,
+                $part->part_name,
+                $part->unit,
+                (float) $part->unit_price,
+                $part->is_active ? 'Aktif' : 'Nonaktif',
+            ]);
+
+        return $this->streamXlsx(
+            'master-part-harga-pm-motor-vacuum-'.now()->format('Y-m-d').'.xlsx',
+            ['Kode Part', 'Nama Part', 'Unit', 'Unit Price', 'Status'],
+            $rows
+        );
     }
 
     public function storeChecklistItem(Request $request): RedirectResponse

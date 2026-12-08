@@ -40,6 +40,8 @@
                         <h2 class="text-sm font-semibold text-neutral-900">Import Checklist PM (Excel / CSV)</h2>
                         <p class="text-xs text-neutral-500">Perubahan master checklist hanya berlaku untuk transaksi PM berikutnya dan tidak mengubah histori transaksi lama.</p>
                     </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('reliability.master-data.checklist.export') }}" class="inline-flex items-center rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs hover:bg-neutral-50">Export Checklist XLSX</a>
                     <form method="POST" action="{{ route('reliability.master-data.checklist.import') }}" enctype="multipart/form-data">
                         @csrf
                         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs hover:bg-neutral-50">
@@ -47,6 +49,7 @@
                             <input type="file" name="file" accept=".xlsx,.csv,.txt" class="hidden" onchange="this.form.requestSubmit()">
                         </label>
                     </form>
+                    </div>
                 </div>
 
                 {{-- Add Item Form --}}
@@ -141,6 +144,8 @@
                         <h2 class="text-sm font-semibold text-neutral-900">Import Database Part &amp; Harga (Excel / CSV)</h2>
                         <p class="text-xs text-neutral-500">Perubahan harga berlaku untuk transaksi PM berikutnya. Histori biaya transaksi lama tetap menggunakan harga saat transaksi dilakukan.</p>
                     </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('reliability.master-data.parts.export') }}" class="inline-flex items-center rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs hover:bg-neutral-50">Export Part XLSX</a>
                     <form method="POST" action="{{ route('reliability.master-data.parts.import') }}" enctype="multipart/form-data">
                         @csrf
                         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs hover:bg-neutral-50">
@@ -148,6 +153,7 @@
                             <input type="file" name="file" accept=".xlsx,.csv,.txt" class="hidden" onchange="this.form.requestSubmit()">
                         </label>
                     </form>
+                    </div>
                 </div>
 
                 {{-- Add Part Form --}}
