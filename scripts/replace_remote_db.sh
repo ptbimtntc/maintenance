@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # DANGEROUS: wipes ALL data in the production MySQL database on
-# mpd.alfajarlogic.com and replaces it with the data currently in this
+# maintenance.ptbi.web.id and replaces it with the data currently in this
 # machine's local SQLite database (database/database.sqlite).
 #
 # Run this from a machine/terminal that actually has network access to the

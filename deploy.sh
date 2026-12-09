@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy this app to the mpd.alfajarlogic.com hosting (Hostinger hPanel).
+# Deploy this app to the maintenance.ptbi.web.id hosting (Hostinger hPanel).
 #
 # Usage:
 #   ./deploy.sh            # build assets + upload code + refresh caches
@@ -61,4 +61,4 @@ if [ "$RUN_MIGRATE" = true ]; then
     ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_APP_DIR' && php artisan migrate --force"
 fi
 
-echo "==> Done. https://mpd.alfajarlogic.com"
+echo "==> Done. https://maintenance.ptbi.web.id"
