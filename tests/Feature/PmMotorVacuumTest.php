@@ -261,6 +261,7 @@ class PmMotorVacuumTest extends TestCase
     public function test_motor_swap_pm_completion_and_reinstall_updates_statuses_and_30_week_cycle(): void
     {
         $staff = $this->staff();
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
         $today = now()->startOfDay();
 
         $oldLast = $today->copy()->addDays(3)->subWeeks(30);
@@ -330,10 +331,29 @@ class PmMotorVacuumTest extends TestCase
             ->firstOrFail();
         $this->assertSame(VacuumMotorPm::STATUS_IN_PROGRESS, $pm->status);
 
+        $checklistPage = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $oldMotor));
+        $checklistPage->assertOk()
+            ->assertSee('peer absolute inset-0 z-10 m-0 h-6 w-6 cursor-pointer opacity-0', false)
+            ->assertSee('peer-checked:bg-success-600', false);
+        $lastChecklistItem = \App\Models\VacuumPmChecklistItem::query()->orderByDesc('sort_order')->firstOrFail();
+        $checklistPage->assertSee('checklist['.$lastChecklistItem->id.']', false);
+
+        $checklistPayload = [];
+        foreach (\App\Models\VacuumPmChecklistItem::query()->orderBy('sort_order')->get() as $item) {
+            $checklistPayload[$item->id] = [
+                'clean_checked' => $item->has_clean ? '1' : null,
+                'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
+                'lub_checked' => $item->has_lub ? '1' : null,
+                'repl_checked' => $item->has_repl ? '1' : null,
+            ];
+        }
+
         // 3. Complete PM in workshop within 14 days of target_pm_date -> OPEN
         $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.pms.complete', [$oldMotor, $pm]), [
             'pm_completed_date' => $today->toDateString(),
             'notes' => 'Bearing & seal OK',
+            'checklist' => $checklistPayload,
         ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
 
         $pm->refresh();

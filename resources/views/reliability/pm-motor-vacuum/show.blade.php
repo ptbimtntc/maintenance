@@ -192,14 +192,13 @@ $partsPayload = $parts->map(fn ($p) => [
                                             @foreach (['clean_checked' => $item->has_clean, 'check_checked' => $item->has_check, 'lub_checked' => $item->has_lub, 'repl_checked' => $item->has_repl] as $field => $enabled)
                                                 <td class="border-r border-neutral-100 px-2 py-2 text-center">
                                                     @if ($enabled || (! $item->has_clean && ! $item->has_check && ! $item->has_lub && ! $item->has_repl && $field === 'check_checked'))
-                                                        <label class="inline-flex cursor-pointer items-center justify-center" x-data="{ checked: {{ old("checklist.{$item->id}.{$field}") ? 'true' : 'false' }} }">
+                                                        <label class="relative inline-flex h-6 w-6 cursor-pointer items-center justify-center">
                                                             <input type="checkbox"
                                                                    name="checklist[{{ $item->id }}][{{ $field }}]"
                                                                    value="1"
-                                                                   x-model="checked"
-                                                                   class="sr-only">
-                                                            <span class="flex h-6 w-6 items-center justify-center rounded border text-sm font-bold transition"
-                                                                  :class="checked ? 'border-success-600 bg-success-600 text-white' : 'border-neutral-400 bg-white text-transparent hover:border-brand-500'">
+                                                                   @checked(old("checklist.{$item->id}.{$field}"))
+                                                                   class="peer absolute inset-0 z-10 m-0 h-6 w-6 cursor-pointer opacity-0">
+                                                            <span class="pointer-events-none flex h-6 w-6 items-center justify-center rounded border border-neutral-400 bg-white text-sm font-bold text-transparent transition hover:border-brand-500 peer-checked:border-success-600 peer-checked:bg-success-600 peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600">
                                                                 ✓
                                                             </span>
                                                         </label>

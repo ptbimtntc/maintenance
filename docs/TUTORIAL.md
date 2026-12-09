@@ -259,6 +259,7 @@ Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan sikl
 2. Sistem menampilkan nomor motor lama, nomor mesin asal, pilihan motor SPARE, tanggal pelepasan, tanggal instalasi spare, serta Order Number yang wajib diisi.
 3. Pilih motor SPARE pengganti. Motor lama berpindah ke lokasi SPARE 1 sampai SPARE 5 sesuai slot motor pengganti, berstatus SPARE, dan data Last/Next PM serta status/remaining PM-nya dikosongkan. Motor SPARE dipasang pada mesin asal dengan status RUNNING dan informasi siklus PM-nya dipertahankan atau dimulai sesuai tanggal instalasi.
 4. Isi Preventive Maintenance Checklist pada halaman detail. Checklist dan Part Replacement disimpan sebagai milik motor SPARE yang dipasang, dengan ID transaksi PM dan Order Number yang sama. Order Number wajib tepat 8 digit angka, baik saat diketik maupun disimpan.
+5. Centang atau lepaskan kotak Clean, Check, Lub., dan Repl. sesuai item. Posisi halaman tetap stabil saat checklist diisi berurutan sampai item terakhir.
 
 Pengelolaan database motor dilakukan Admin melalui **Reliability → Master Database Motor Vacuum**, bukan melalui impor Excel pada PM MOTOR VACUUM. Admin dapat menambah, mengedit, dan menghapus motor yang belum memiliki histori; motor yang memiliki histori PM/instalasi tidak dihapus fisik agar riwayat tetap aman. Perubahan data motor otomatis tampil pada PM MOTOR VACUUM. Menu Master Database hanya dapat dibuka Admin; Staff tetap dapat menggunakan PM MOTOR VACUUM tetapi tidak dapat mengubah Master Data. Master Checklist dan Master Part & Harga dapat diekspor oleh Admin ke Excel sesuai data tabel tersimpan.
 
@@ -564,6 +565,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-09 | PM Motor Vacuum: checklist dapat dicentang berurutan tanpa pergeseran otomatis pada posisi halaman. |
 | 2026-12-08 | Master Checklist PM Motor Vacuum: Admin dapat melihat, menambah, mengedit, dan menghapus item checklist melalui menu Reliability terpisah. |
 | 2026-12-08 | Master Database Motor Vacuum: Admin dapat CRUD motor dan sinkronkan ke PM MOTOR VACUUM; import motor XLSX pada PM dihapus; motor berhistori diproteksi agar tidak terhapus. |
 | 2026-12-08 | PM Motor Vacuum: Order Number tepat 8 digit angka; import motor divalidasi; export Master Checklist dan Master Part & Harga tersedia; Master Data dibatasi untuk Admin. |
