@@ -64,6 +64,21 @@
                         <p class="mt-1 text-xs text-neutral-500">Batas waktu toleransi untuk melakukan edit data sejak waktu record dibuat (created_at) dalam satuan jam. Jika umur record melampaui batas ini, tombol edit otomatis tersembunyi dan akses update diblokir (Default: 24 jam).</p>
                         <x-input-error :messages="$errors->get('shift_comm_edit_grace_period_hours')" class="mt-1" />
                     </div>
+
+                    <div>
+                        <x-input-label for="shift_comm_delete_grace_period_hours" value="Batas Waktu Hapus Record / Delete Grace Period (Jam)" />
+                        <x-text-input id="shift_comm_delete_grace_period_hours"
+                                      type="number"
+                                      min="1"
+                                      max="8760"
+                                      name="shift_comm_delete_grace_period_hours"
+                                      class="mt-1 block w-full"
+                                      value="{{ old('shift_comm_delete_grace_period_hours', $deleteGracePeriodHours) }}"
+                                      :disabled="!$canEdit"
+                                      required />
+                        <p class="mt-1 text-xs text-neutral-500">Batas waktu sejak record dibuat (created_at) di mana pembuatnya masih bisa menghapus record tersebut. Setelah lewat, tombol Delete tersembunyi. Tidak berlaku untuk Administrator, yang selalu bisa menghapus (Default: 24 jam).</p>
+                        <x-input-error :messages="$errors->get('shift_comm_delete_grace_period_hours')" class="mt-1" />
+                    </div>
                 </div>
 
                 <div class="mt-6 flex items-center justify-end gap-3 border-t border-neutral-200 pt-4">

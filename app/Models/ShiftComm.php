@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable(['comm_date', 'shift', 'team', 'machine_no', 'machine_type', 'problem', 'is_torsion_shaft', 'progress', 'torsion_relay_status', 'construction', 'length_m', 'remark', 'created_by'])]
@@ -118,7 +119,6 @@ class ShiftComm extends Model
         return null;
     }
 
-
     protected function casts(): array
     {
         return [
@@ -170,6 +170,22 @@ class ShiftComm extends Model
 
     public const EDIT_GRACE_PERIOD_HOURS = 24;
 
+    public const DELETE_GRACE_PERIOD_HOURS = 24;
+
+    public static function deleteGracePeriodHours(): int
+    {
+        return Setting::getInt('shift_comm_delete_grace_period_hours', self::DELETE_GRACE_PERIOD_HOURS);
+    }
+
+    public function isWithinDeleteGracePeriod(?Carbon $now = null): bool
+    {
+        if (! $this->created_at) {
+            return true;
+        }
+
+        return $this->created_at->copy()->addHours(self::deleteGracePeriodHours())->gte($now ?? now());
+    }
+
     public static function repeatWindowDays(): int
     {
         return Setting::getInt('shift_comm_repeat_window_days', self::REPEAT_WINDOW_DAYS);
@@ -208,7 +224,7 @@ class ShiftComm extends Model
      * A warning clears once a shift after the machine's latest Torsion Shaft
      * record has started without a new Torsion Shaft record for it.
      *
-     * @return list<array{machine: string, count: int, first: Carbon, last: Carbon, slot: int, records: \Illuminate\Support\Collection<int, self>}>
+     * @return list<array{machine: string, count: int, first: Carbon, last: Carbon, slot: int, records: Collection<int, self>}>
      */
     public static function repeatTorsionWarnings(?Carbon $now = null): array
     {

@@ -144,6 +144,7 @@
                         <th class="px-4 py-2">Construction</th>
                         <th class="px-4 py-2">Torsion Shaft</th>
                         <th class="px-4 py-2 text-right">Length (m)</th>
+                        <th class="px-4 py-2"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100">
@@ -159,9 +160,17 @@
                             <td class="px-4 py-2">{{ $comm->construction }}</td>
                             <td class="whitespace-nowrap px-4 py-2">{{ $comm->is_torsion_shaft ? 'YA - '.$comm->torsionRelayLabel() : ($comm->is_torsion_shaft === null ? '' : 'TIDAK') }}</td>
                             <td class="px-4 py-2 text-right">{{ $comm->length_m !== null ? number_format($comm->length_m) : '' }}</td>
+                            <td class="whitespace-nowrap px-4 py-2 text-right">
+                                @can('delete', $comm)
+                                    <form method="POST" action="{{ route('shift-comm.destroy', $comm) }}" data-confirm="Delete this Shift Comm entry?" class="inline">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="rounded-md border border-danger-300 px-2 py-1 text-xs text-danger-700 hover:bg-danger-50">Delete</button>
+                                    </form>
+                                @endcan
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="px-4 py-6 text-center text-neutral-500">No Shift Comm entries found.</td></tr>
+                        <tr><td colspan="11" class="px-4 py-6 text-center text-neutral-500">No Shift Comm entries found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -29,6 +29,7 @@ class Setting extends Model
         'shift_comm_repeat_threshold' => '4',
         'shift_comm_edit_grace_period_hours' => '24',
         'vacuum_pm_checklist_retention_days' => '365',
+        'shift_comm_delete_grace_period_hours' => '24',
     ];
 
     public static function get(string $key, mixed $default = null): mixed

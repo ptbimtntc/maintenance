@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Enums\RoleName;
+use App\Models\Setting;
 use App\Models\ShiftComm;
 use App\Models\User;
+use Database\Seeders\MachineSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 class ShiftCommTest extends TestCase
@@ -84,38 +89,44 @@ class ShiftCommTest extends TestCase
         $this->assertSame('261001101', $comm->comm_number);
     }
 
-    public function test_only_administrator_can_see_delete_button_and_destroy_shift_comm(): void
+    public function test_author_can_delete_only_within_grace_period_and_admin_always(): void
     {
         $author = $this->staff();
         $admin = $this->staff(RoleName::Administrator->value);
         $other = $this->staff();
+        Setting::set('shift_comm_delete_grace_period_hours', '5');
 
         $this->actingAs($author)->post(route('shift-comm.store'), $this->payload(['problem' => 'Test Delete']));
         $comm = ShiftComm::firstOrFail();
 
-        // 1. Author can see Edit, but CANNOT see Delete button on show page
-        $authorShow = $this->actingAs($author)->get(route('shift-comm.show', $comm));
-        $authorShow->assertOk();
-        $authorShow->assertSee('Edit');
-        $authorShow->assertDontSee('>Delete</button>', false);
+        // Author sees Delete (list + show) within the grace period.
+        $this->actingAs($author)->get(route('shift-comm.show', $comm))->assertSee('>Delete</button>', false);
+        $this->actingAs($author)->get(route('shift-comm.index'))->assertSee('>Delete</button>', false);
 
-        // Author cannot delete via DELETE request
-        $this->actingAs($author)->delete(route('shift-comm.destroy', $comm))->assertForbidden();
-
-        // 2. Other non-admin staff cannot see Edit or Delete, and cannot delete
-        $otherShow = $this->actingAs($other)->get(route('shift-comm.show', $comm));
-        $otherShow->assertOk();
-        $otherShow->assertDontSee('Edit');
-        $otherShow->assertDontSee('>Delete</button>', false);
+        // Other non-admin staff never can.
+        $this->actingAs($other)->get(route('shift-comm.index'))->assertDontSee('>Delete</button>', false);
         $this->actingAs($other)->delete(route('shift-comm.destroy', $comm))->assertForbidden();
 
-        // 3. Administrator CAN see Delete button and delete the entry
-        $adminShow = $this->actingAs($admin)->get(route('shift-comm.show', $comm));
-        $adminShow->assertOk();
-        $adminShow->assertSee('Edit');
-        $adminShow->assertSee('>Delete</button>', false);
+        // After the grace period the author loses the Delete button and access.
+        $this->travel(6)->hours();
+        $this->actingAs($author)->get(route('shift-comm.show', $comm))->assertDontSee('>Delete</button>', false);
+        $this->actingAs($author)->get(route('shift-comm.index'))->assertDontSee('>Delete</button>', false);
+        $this->actingAs($author)->delete(route('shift-comm.destroy', $comm))->assertForbidden();
 
+        // Administrator can always delete.
+        $this->actingAs($admin)->get(route('shift-comm.show', $comm))->assertSee('>Delete</button>', false);
         $this->actingAs($admin)->delete(route('shift-comm.destroy', $comm))
+            ->assertRedirect(route('shift-comm.index'));
+        $this->assertDatabaseMissing('shift_comms', ['id' => $comm->id]);
+    }
+
+    public function test_author_can_delete_own_entry_within_grace_period(): void
+    {
+        $author = $this->staff();
+        $this->actingAs($author)->post(route('shift-comm.store'), $this->payload());
+        $comm = ShiftComm::firstOrFail();
+
+        $this->actingAs($author)->delete(route('shift-comm.destroy', $comm))
             ->assertRedirect(route('shift-comm.index'));
         $this->assertDatabaseMissing('shift_comms', ['id' => $comm->id]);
     }
@@ -190,10 +201,16 @@ class ShiftCommTest extends TestCase
             $torsion($m, $d);
         }
         // Only 3 torsion + non-torsion records: no warning.
-        foreach (['2026-09-26', '2026-09-27', '2026-09-28'] as $d) { $torsion('M-002', $d); }
-        foreach (['2026-09-29', '2026-09-30'] as $d) { $torsion('M-002', $d, 0); }
+        foreach (['2026-09-26', '2026-09-27', '2026-09-28'] as $d) {
+            $torsion('M-002', $d);
+        }
+        foreach (['2026-09-29', '2026-09-30'] as $d) {
+            $torsion('M-002', $d, 0);
+        }
         // 5 on another machine sorts first.
-        foreach (['2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01'] as $d) { $torsion('M-003', $d); }
+        foreach (['2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01'] as $d) {
+            $torsion('M-003', $d);
+        }
 
         $this->travelTo('2026-10-01 10:00'); // still Shift 1 of the latest record's day
         $warnings = ShiftComm::repeatTorsionWarnings();
@@ -230,7 +247,7 @@ class ShiftCommTest extends TestCase
     public function test_dynamic_rolling_days_setting_reflected_in_view(): void
     {
         $user = $this->staff();
-        \App\Models\Setting::set('shift_comm_repeat_window_days', '14');
+        Setting::set('shift_comm_repeat_window_days', '14');
 
         foreach (['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01'] as $d) {
             ShiftComm::createNumbered([
@@ -281,7 +298,7 @@ class ShiftCommTest extends TestCase
 
     public function test_machine_type_auto_fill_and_persistence(): void
     {
-        $this->seed(\Database\Seeders\MachineSeeder::class);
+        $this->seed(MachineSeeder::class);
 
         $user = $this->staff();
 
@@ -339,14 +356,14 @@ class ShiftCommTest extends TestCase
             ]);
     }
 
-    private function xlsx(array $rows): \Illuminate\Http\UploadedFile
+    private function xlsx(array $rows): UploadedFile
     {
-        $sheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $sheet = new Spreadsheet;
         $sheet->getActiveSheet()->fromArray($rows);
         $path = tempnam(sys_get_temp_dir(), 'comm').'.xlsx';
-        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($sheet))->save($path);
+        (new Xlsx($sheet))->save($path);
 
-        return new \Illuminate\Http\UploadedFile($path, 'shift-comm.xlsx', null, null, true);
+        return new UploadedFile($path, 'shift-comm.xlsx', null, null, true);
     }
 
     public function test_only_administrator_sees_import_and_export_buttons(): void
@@ -465,7 +482,7 @@ class ShiftCommTest extends TestCase
         $this->assertDatabaseHas('shift_comms', ['id' => $recentComm->id, 'problem' => 'Updated recent record']);
 
         // 3. Make grace period dynamic: increase to 48 hours in settings
-        \App\Models\Setting::set('shift_comm_edit_grace_period_hours', '48');
+        Setting::set('shift_comm_edit_grace_period_hours', '48');
         $this->assertSame(48, ShiftComm::editGracePeriodHours());
 
         // Now the 25-hour-old record becomes editable again

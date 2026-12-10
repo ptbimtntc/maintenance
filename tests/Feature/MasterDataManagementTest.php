@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\RoleName;
+use App\Models\CompetencyLevel;
 use App\Models\Department;
 use App\Models\Machine;
-use App\Models\MachineCb;
-use App\Models\MachineWwd;
 use App\Models\Position;
+use App\Models\ShiftComm;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,8 +87,8 @@ class MasterDataManagementTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole(RoleName::Administrator->value);
 
-        \App\Models\CompetencyLevel::factory()->create(['name' => 'Beginner', 'level_number' => 1]);
-        \App\Models\CompetencyLevel::factory()->create(['name' => 'Expert', 'level_number' => 5]);
+        CompetencyLevel::factory()->create(['name' => 'Beginner', 'level_number' => 1]);
+        CompetencyLevel::factory()->create(['name' => 'Expert', 'level_number' => 5]);
 
         $response = $this->actingAs($admin)->get(route('organization.index', ['competency-levels', 'search' => 'beginner']));
 
@@ -385,11 +385,13 @@ class MasterDataManagementTest extends TestCase
             'shift_comm_repeat_window_days' => 14,
             'shift_comm_repeat_threshold' => 5,
             'shift_comm_edit_grace_period_hours' => 48,
+            'shift_comm_delete_grace_period_hours' => 12,
         ]);
 
         $updateResponse->assertRedirect(route('organization.shift-comm-settings'));
-        $this->assertSame(14, \App\Models\ShiftComm::repeatWindowDays());
-        $this->assertSame(5, \App\Models\ShiftComm::repeatThreshold());
-        $this->assertSame(48, \App\Models\ShiftComm::editGracePeriodHours());
+        $this->assertSame(14, ShiftComm::repeatWindowDays());
+        $this->assertSame(5, ShiftComm::repeatThreshold());
+        $this->assertSame(48, ShiftComm::editGracePeriodHours());
+        $this->assertSame(12, ShiftComm::deleteGracePeriodHours());
     }
 }

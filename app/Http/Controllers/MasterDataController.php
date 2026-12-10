@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ExportsSpreadsheet;
+use App\Concerns\FiltersByMultipleIds;
 use App\Models\Setting;
 use App\Models\ShiftComm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -24,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 class MasterDataController extends Controller
 {
     use ExportsSpreadsheet;
-    use \App\Concerns\FiltersByMultipleIds;
+    use FiltersByMultipleIds;
 
     /**
      * How the landing page groups the master data types. Any type not
@@ -78,6 +82,7 @@ class MasterDataController extends Controller
             'repeatWindowDays' => ShiftComm::repeatWindowDays(),
             'repeatThreshold' => ShiftComm::repeatThreshold(),
             'editGracePeriodHours' => ShiftComm::editGracePeriodHours(),
+            'deleteGracePeriodHours' => ShiftComm::deleteGracePeriodHours(),
         ]);
     }
 
@@ -87,11 +92,13 @@ class MasterDataController extends Controller
             'shift_comm_repeat_window_days' => ['required', 'integer', 'min:1', 'max:365'],
             'shift_comm_repeat_threshold' => ['required', 'integer', 'min:1', 'max:100'],
             'shift_comm_edit_grace_period_hours' => ['required', 'integer', 'min:1', 'max:8760'],
+            'shift_comm_delete_grace_period_hours' => ['required', 'integer', 'min:1', 'max:8760'],
         ]);
 
         Setting::set('shift_comm_repeat_window_days', (string) $data['shift_comm_repeat_window_days']);
         Setting::set('shift_comm_repeat_threshold', (string) $data['shift_comm_repeat_threshold']);
         Setting::set('shift_comm_edit_grace_period_hours', (string) $data['shift_comm_edit_grace_period_hours']);
+        Setting::set('shift_comm_delete_grace_period_hours', (string) $data['shift_comm_delete_grace_period_hours']);
 
         return redirect()->route('organization.shift-comm-settings')->with('status', 'Parameter Shift Comm berhasil diperbarui.');
     }
@@ -102,11 +109,11 @@ class MasterDataController extends Controller
         $model = $config['model'];
 
         if ($this->isMachineType($type)) {
-            if (! \Illuminate\Support\Facades\Schema::hasTable('machines')) {
+            if (! Schema::hasTable('machines')) {
                 return view('organization.machines.index', [
                     'type' => $type,
                     'config' => $config,
-                    'records' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25),
+                    'records' => new LengthAwarePaginator([], 0, 25),
                     'search' => '',
                     'machineTypeFilters' => [],
                     'availableMachineTypes' => collect(),
@@ -155,7 +162,7 @@ class MasterDataController extends Controller
         }
 
         $search = trim((string) $request->query('search', ''));
-        $hasCode = \Illuminate\Support\Facades\Schema::hasColumn((new $model)->getTable(), 'code');
+        $hasCode = Schema::hasColumn((new $model)->getTable(), 'code');
 
         $records = $model::query()
             ->when($config['parent'] ?? null, fn ($q, $parent) => $q->with($this->parentRelationName($parent)))
@@ -437,6 +444,7 @@ class MasterDataController extends Controller
                         return $idx;
                     }
                 }
+
                 return null;
             };
 
@@ -467,11 +475,13 @@ class MasterDataController extends Controller
 
                 if ($machineNo === '') {
                     $errors[] = "Row {$rowNumber}: Machine Number is required.";
+
                     continue;
                 }
 
                 if ($machineType === '') {
                     $errors[] = "Row {$rowNumber}: Machine Type is required.";
+
                     continue;
                 }
 
@@ -682,7 +692,7 @@ class MasterDataController extends Controller
         return lcfirst(class_basename($parent['model']));
     }
 
-    private function parentOptions(array $config): ?\Illuminate\Support\Collection
+    private function parentOptions(array $config): ?Collection
     {
         if (! isset($config['parent'])) {
             return null;
