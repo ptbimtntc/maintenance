@@ -545,6 +545,7 @@ class PmMotorVacuumTest extends TestCase
 
         // Fill all 21 checklist items + 1 part replacement
         $items = \App\Models\VacuumPmChecklistItem::orderBy('sort_order')->get();
+        $remarks = 'Remarks saved for cycle 20269999';
         $checklistPayload = [];
         foreach ($items as $item) {
             $checklistPayload[$item->id] = [
@@ -552,7 +553,7 @@ class PmMotorVacuumTest extends TestCase
                 'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
                 'lub_checked' => $item->has_lub ? '1' : null,
                 'repl_checked' => $item->has_repl ? '1' : null,
-                'notes' => 'OK',
+                'notes' => $item->is($items->first()) ? $remarks : 'OK',
             ];
         }
 
@@ -573,6 +574,16 @@ class PmMotorVacuumTest extends TestCase
 
         $pm->refresh();
         $this->assertSame(21, $pm->checklistResults()->count());
+        $firstItem = $items->first();
+        $this->assertSame(
+            $remarks,
+            $pm->checklistResults()->where('checklist_item_id', $firstItem->id)->firstOrFail()->notes
+        );
+        $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $motor))
+            ->assertOk()
+            ->assertSee('Remarks', false)
+            ->assertSee('Remarks saved for cycle 20269999');
         $this->assertEquals(round(2 * $originalPrice, 2), $pm->totalCost());
 
         // Update Master Part price and Master Checklist item -> historical snapshot MUST NOT change!
@@ -582,7 +593,6 @@ class PmMotorVacuumTest extends TestCase
             'unit_price' => 999.99,
         ])->assertRedirect();
 
-        $firstItem = $items->first();
         $this->actingAs($admin)->put(route('reliability.master-data.checklist.update', $firstItem), [
             'section' => $firstItem->section,
             'item_name' => 'Renamed Item',

@@ -170,7 +170,7 @@ $partsPayload = $parts->map(fn ($p) => [
                                         <th rowspan="2" class="border-r border-neutral-200 px-3 py-2">Item</th>
                                         <th rowspan="2" class="border-r border-neutral-200 px-3 py-2">Specification</th>
                                         <th colspan="4" class="border-r border-neutral-200 px-3 py-1.5 text-center">How to Check</th>
-                                        <th rowspan="2" class="px-3 py-2">Remark</th>
+                                        <th rowspan="2" class="px-3 py-2">Remarks</th>
                                     </tr>
                                     <tr class="bg-neutral-50 text-center text-[11px]">
                                         <th class="border-r border-neutral-200 px-2 py-1">Clean</th>
@@ -208,7 +208,7 @@ $partsPayload = $parts->map(fn ($p) => [
                                                 </td>
                                             @endforeach
                                             <td class="px-3 py-2">
-                                                <input type="text" name="checklist[{{ $item->id }}][notes]" value="{{ old("checklist.{$item->id}.notes") }}" placeholder="Remark..." class="w-full rounded border-neutral-300 text-xs">
+                                                <input type="text" name="checklist[{{ $item->id }}][notes]" value="{{ old("checklist.{$item->id}.notes") }}" placeholder="Remarks..." class="w-full rounded border-neutral-300 text-xs">
                                             </td>
                                         </tr>
                                     @endforeach
@@ -384,7 +384,7 @@ $partsPayload = $parts->map(fn ($p) => [
                                                     <th class="px-2 py-1.5 text-center">Check</th>
                                                     <th class="px-2 py-1.5 text-center">Lub.</th>
                                                     <th class="px-2 py-1.5 text-center">Repl</th>
-                                                    <th class="px-2 py-1.5">Remark</th>
+                                                    <th class="px-2 py-1.5">Remarks</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-neutral-100">
