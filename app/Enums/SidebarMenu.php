@@ -34,7 +34,6 @@ enum SidebarMenu: string
     case Lototo = 'lototo';
     case PmMotorVacuum = 'pm-motor-vacuum';
     case PmMotorVacuumMasterData = 'pm-motor-vacuum-master-data';
-    case PmMotorVacuumMasterChecklist = 'pm-motor-vacuum-master-checklist';
     case Reports = 'reports';
     case News = 'news';
     case Help = 'help';
@@ -63,8 +62,7 @@ enum SidebarMenu: string
             self::DevelopmentPlans => 'Development Plans',
             self::Lototo => 'LOTOTO',
             self::PmMotorVacuum => 'PM MOTOR VACUUM',
-            self::PmMotorVacuumMasterData => 'Master Database Motor Vacuum',
-            self::PmMotorVacuumMasterChecklist => 'Master Checklist PM Motor Vacuum',
+            self::PmMotorVacuumMasterData => 'Master Data',
             self::Reports => 'Reports',
             self::News => 'News',
             self::Help => 'Help',
@@ -80,7 +78,7 @@ enum SidebarMenu: string
             self::TrainingManagement, self::TrainingCalendar, self::TrainingRecords, self::Certificates,
             self::Recertification, self::Signatories, self::DevelopmentPlans => 'Training & Development',
             self::Lototo => 'Safety',
-            self::PmMotorVacuum, self::PmMotorVacuumMasterData, self::PmMotorVacuumMasterChecklist => 'Reliability',
+            self::PmMotorVacuum, self::PmMotorVacuumMasterData => 'Reliability',
             self::Reports, self::News, self::Help => 'Insights & System',
         };
     }
@@ -118,8 +116,7 @@ enum SidebarMenu: string
             self::DevelopmentPlans => ['development-plans.*'],
             self::Lototo => ['safety.lototo.*'],
             self::PmMotorVacuum => ['reliability.pm-motor-vacuum.*'],
-            self::PmMotorVacuumMasterData => ['reliability.master-data.index', 'reliability.master-data.motors.*'],
-            self::PmMotorVacuumMasterChecklist => ['reliability.master-data.checklist-page', 'reliability.master-data.checklist.*'],
+            self::PmMotorVacuumMasterData => ['reliability.master-data.*'],
             self::Reports => ['reports.*'],
             self::News => ['news.*'],
             self::Help => ['help.*'],

@@ -163,7 +163,7 @@ $motorBadge = fn (string $status) => match ($status) {
                     @empty
                         <tr>
                             <td colspan="8" class="px-4 py-10 text-center text-neutral-500">
-                                Belum ada data motor vacuum. Administrator dapat menambahkan motor melalui Reliability → Master Database Motor Vacuum.
+                                Belum ada data motor vacuum. Administrator dapat menambahkan motor melalui Reliability → Master Data → Master Database Motor Vacuum.
                             </td>
                         </tr>
                     @endforelse

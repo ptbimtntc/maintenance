@@ -261,7 +261,7 @@ Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan sikl
 4. Isi Preventive Maintenance Checklist pada halaman detail. Checklist dan Part Replacement disimpan sebagai milik motor SPARE yang dipasang, dengan ID transaksi PM dan Order Number yang sama. Order Number wajib tepat 8 digit angka, baik saat diketik maupun disimpan.
 5. Centang atau lepaskan kotak Clean, Check, Lub., dan Repl. sesuai item. Posisi halaman tetap stabil saat checklist diisi berurutan sampai item terakhir.
 
-Pengelolaan database motor dilakukan Admin melalui **Reliability → Master Database Motor Vacuum**, bukan melalui impor Excel pada PM MOTOR VACUUM. Admin dapat menambah, mengedit, dan menghapus motor yang belum memiliki histori; motor yang memiliki histori PM/instalasi tidak dihapus fisik agar riwayat tetap aman. Perubahan data motor otomatis tampil pada PM MOTOR VACUUM. Menu Master Database hanya dapat dibuka Admin; Staff tetap dapat menggunakan PM MOTOR VACUUM tetapi tidak dapat mengubah Master Data. Master Checklist dan Master Part & Harga dapat diekspor oleh Admin ke Excel sesuai data tabel tersimpan.
+Admin mengelola motor, checklist, part, harga, dan retensi melalui satu menu **Reliability → Master Data**. Gunakan tab **Master Database Motor Vacuum** untuk menambah, mengedit, dan menghapus motor yang belum memiliki histori; motor dengan histori PM/instalasi tidak dihapus fisik agar riwayat tetap aman. Perubahan motor otomatis tampil di PM MOTOR VACUUM. Tab **Master Checklist PM** tetap menyediakan pengelolaan item checklist, sedangkan tab **Master Part & Harga** dan **Pengaturan Retensi Checklist** tetap tersedia. Admin dapat mengekspor Master Checklist dan Master Part & Harga ke Excel. Menu ini hanya dapat dibuka Admin; Staff tetap dapat menggunakan PM MOTOR VACUUM tetapi tidak dapat mengelola Master Data.
 
 Histori motor lama dan motor spare tetap terpisah dan dapat dibuka dari Detail Motor maupun menu Histori. Setelah transaksi dibuat, identitas motor lama dan motor spare tidak saling menimpa; histori PM, checklist, part replacement, dan instalasi sebelumnya tetap tersimpan.
 <!-- /only -->
@@ -565,6 +565,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-10 | Reliability: menu Master Checklist PM dan Master Database Motor Vacuum digabung menjadi satu menu Master Data; tab pengelolaan tetap tersedia khusus Admin. |
 | 2026-12-09 | PM Motor Vacuum: checklist dapat dicentang berurutan tanpa pergeseran otomatis pada posisi halaman. |
 | 2026-12-08 | Master Checklist PM Motor Vacuum: Admin dapat melihat, menambah, mengedit, dan menghapus item checklist melalui menu Reliability terpisah. |
 | 2026-12-08 | Master Database Motor Vacuum: Admin dapat CRUD motor dan sinkronkan ke PM MOTOR VACUUM; import motor XLSX pada PM dihapus; motor berhistori diproteksi agar tidak terhapus. |

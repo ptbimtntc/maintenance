@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header">Reliability — Master Data PM Motor Vacuum</x-slot>
+    <x-slot name="header">Reliability — Master Data</x-slot>
 
     <div class="space-y-4">
         @if (session('status'))

@@ -57,7 +57,24 @@ class PmMotorVacuumTest extends TestCase
         $this->actingAs($staff)->get(route('reliability.master-data.checklist.export'))->assertForbidden();
         $this->actingAs($staff)->get(route('reliability.master-data.parts.export'))->assertForbidden();
 
-        $this->actingAs($admin)->get(route('reliability.master-data.index'))->assertOk();
+        $masterDataPage = $this->actingAs($admin)->get(route('reliability.master-data.index'));
+        $masterDataPage->assertOk()
+            ->assertSee('A. Master Database Motor Vacuum')
+            ->assertSee('B. Master Checklist PM')
+            ->assertSee('C. Master Part & Harga')
+            ->assertSee('D. Pengaturan Retensi Checklist');
+        $this->assertSame(
+            2,
+            substr_count($masterDataPage->getContent(), 'href="'.route('reliability.master-data.index').'"')
+        );
+        $this->assertContains(
+            \App\Enums\SidebarMenu::PmMotorVacuumMasterData,
+            \App\Support\MenuAccess::visibleMenus($admin)
+        );
+        $this->assertNotContains(
+            \App\Enums\SidebarMenu::PmMotorVacuumMasterData,
+            \App\Support\MenuAccess::visibleMenus($staff)
+        );
         $this->actingAs($admin)->get(route('reliability.master-data.checklist.export'))->assertOk();
         $this->actingAs($admin)->get(route('reliability.master-data.parts.export'))->assertOk();
     }
