@@ -96,16 +96,21 @@ export function registerSidebar(Alpine) {
         id: `nav-group-${key}`,
 
         init() {
+            // Accordion: only one group is open at a time. The group containing
+            // the current page opens on load; with no such group, restore the
+            // group the user last opened.
             const saved = readGroups();
+            this.open = active || (!document.querySelector('[data-nav-group-active]') && saved.__open === key);
 
-            // A group containing the current page is always open so you can see
-            // where you are; otherwise restore what the user last chose.
-            this.open = active || !(key in saved) || saved[key];
+            window.addEventListener('nav-group-opened', (e) => {
+                if (e.detail !== key) this.open = false;
+            });
         },
 
         toggle() {
             this.open = !this.open;
-            storage.set(GROUPS_KEY, JSON.stringify({ ...readGroups(), [key]: this.open }));
+            if (this.open) window.dispatchEvent(new CustomEvent('nav-group-opened', { detail: key }));
+            storage.set(GROUPS_KEY, JSON.stringify({ __open: this.open ? key : null }));
         },
     }));
 

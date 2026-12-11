@@ -1,14 +1,15 @@
 @props(['label' => '', 'active' => false, 'icon' => null])
 
 {{--
-    A collapsible sidebar section. Opens/closes on click only (no hover), the
-    choice is remembered per group in localStorage, and a group that contains
-    the current page is always open. In the collapsed rail the header is hidden
+    A collapsible sidebar section. Opens/closes on click only (no hover). Accordion:
+    opening a group closes the others; the group containing the current page
+    opens on load. In the collapsed rail the header is hidden
     and every item is shown as an icon, separated from the previous group by a
     divider. Must live inside the `sidebar` Alpine scope (provides `rail`).
 --}}
 <div x-data="navGroup(@js(\Illuminate\Support\Str::slug($label)), @js((bool) $active))"
      data-nav-group
+     @if ($active) data-nav-group-active @endif
      data-label="{{ $label }}"
      :class="rail ? 'mt-2 border-t border-neutral-800 pt-2' : 'mt-1'">
     <button type="button"

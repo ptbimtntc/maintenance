@@ -76,7 +76,7 @@ Di kedua cara, **Email** dan **Phone (WhatsApp)** wajib diisi karena dipakai apl
 
 ## Mengenal Tampilan
 
-- **Sidebar kiri** — menu utama dikelompokkan: *Task*, *People & Organization*, *Competency*, *Training & Development*, *Safety*, *Insights & System*. Klik nama grup untuk membuka/menutup (dengan animasi singkat). Menu halaman yang sedang dibuka disorot dengan latar kaca berpendar. Di ponsel sidebar tersembunyi dan dibuka dengan tombol menu.
+- **Sidebar kiri** — menu utama dikelompokkan: *Task*, *People & Organization*, *Competency*, *Training & Development*, *Safety*, *Insights & System*. Klik nama grup untuk membuka/menutup (dengan animasi singkat). Hanya satu grup yang terbuka sekaligus: membuka satu grup otomatis menutup grup lainnya. Saat halaman dimuat, grup berisi halaman yang sedang dibuka langsung terbuka. Menu halaman yang sedang dibuka disorot dengan latar kaca berpendar. Di ponsel sidebar tersembunyi dan dibuka dengan tombol menu.
 - **Kotak Search menu** — di atas sidebar, untuk mencari menu dengan cepat.
 - **Help** — menu di bagian bawah sidebar yang membuka panduan ini langsung di dalam aplikasi, lengkap dengan daftar isi. Isi panduan menyesuaikan akun yang login: hanya fitur yang bisa Anda akses yang ditampilkan.
 - **Tombol collapse** — di bawah sidebar, untuk menciutkan sidebar menjadi ikon saja.
@@ -614,6 +614,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Sidebar: membuka satu grup menu kini otomatis menutup grup lainnya (hanya satu grup terbuka). |
 | 2026-12-11 | User Management: tombol Manage/Delete di tabel diganti ikon; **Reset Password** Administrator kini satu klik mengembalikan password ke NIK dan pengguna wajib menggantinya saat login berikutnya. |
 | 2026-12-11 | Form lengkapi profil: Preferred Name, Education, dan Years of Experience dihapus; ditambah **Date Joined**; Education tetap ada khusus karyawan Apprentice. |
 | 2026-12-11 | Form lengkapi profil: Technical Background kini pilihan ELECTRIC / MECHANIC; foto yang sudah ada ditampilkan beserta pratinjau foto baru. |
