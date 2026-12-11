@@ -173,6 +173,8 @@ Catatan komunikasi antar-shift (serah terima).
 ### Project
 Penjadwalan proyek dengan tampilan mirip **Microsoft Project**: tabel task di kiri dan **Gantt chart** di kanan.
 
+Panduan langkah demi langkah juga tersedia langsung di halaman ini: klik tombol **Panduan** di samping **+ New Project** atau di toolbar halaman Gantt. Panel ini berisi tab *Membuat Project*, *Mengisi Task*, *Subtask & Urutan*, *Membaca Gantt*, *Visibilitas & Akses*, serta *Tips & FAQ*, dan terbuka otomatis saat Anda pertama kali membuka menu Project.
+
 **Membuat project**
 1. Buka **Task → Project**, klik **+ New Project**, isi nama (dan deskripsi bila perlu).
 2. Pilih **siapa yang boleh melihat** project:
@@ -602,6 +604,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Task → Project: tombol **Panduan** membuka panel tutorial di dalam halaman Project (terbuka otomatis pada kunjungan pertama). |
 | 2026-12-11 | Menu baru **Task → Project**: jadwal proyek bergaya Microsoft Project (tabel task + Gantt chart, subtask, milestone, predecessor), dengan visibilitas yang diatur pemilik (hanya saya / atasan / tim / semua orang) serta editor. |
 | 2026-12-11 | New Shift Comm: setelah Machine No. diisi, isian lain otomatis terisi dari entri terakhir mesin tersebut (isian yang sudah diketik tidak ditimpa; pertanyaan Torsion Shaft tetap kosong). |
 | 2026-12-11 | Shift Comm: tampilan tabel diperbarui — kolom Actions berisi ikon View/Edit/Delete, kolom Machine menggabungkan No. Mesin + tipe, Torsion Shaft berupa label berwarna. |

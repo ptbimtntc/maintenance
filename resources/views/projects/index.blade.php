@@ -8,7 +8,10 @@
 
         <div class="flex items-center justify-between">
             <p class="text-sm text-neutral-500">Plan work as a task sheet with a Gantt chart, like Microsoft Project.</p>
-            <x-primary-button type="button" @click="creating = true">+ New Project</x-primary-button>
+            <div class="flex items-center gap-2">
+                @include('projects._guide')
+                <x-primary-button type="button" @click="creating = true">+ New Project</x-primary-button>
+            </div>
         </div>
 
         @foreach (['My projects' => $mine, 'Shared with me' => $shared] as $title => $list)

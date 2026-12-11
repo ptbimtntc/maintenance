@@ -43,8 +43,8 @@ class ProjectTest extends TestCase
         $project = Project::firstOrFail();
 
         $this->assertSame($user->id, $project->owner_id);
-        $this->actingAs($user)->get(route('projects.show', $project))->assertOk()->assertSee('Overhaul');
-        $this->actingAs($user)->get(route('projects.index'))->assertOk()->assertSee('Overhaul');
+        $this->actingAs($user)->get(route('projects.show', $project))->assertOk()->assertSee('Overhaul')->assertSee('Panduan Menu Project');
+        $this->actingAs($user)->get(route('projects.index'))->assertOk()->assertSee('Overhaul')->assertSee('Panduan Menu Project');
     }
 
     public function test_guest_cannot_open_projects(): void

@@ -36,6 +36,7 @@
             </div>
             <button type="button" @click="scrollToToday()" class="rounded-md border border-neutral-300 px-2.5 py-1.5 text-xs hover:bg-neutral-50">Today</button>
             <div class="ml-auto flex items-center gap-3 text-xs text-neutral-500">
+                @include('projects._guide')
                 <span>Owner: <span class="font-medium text-neutral-700">{{ $project->owner->name }}</span></span>
                 <span>Visible to: <span class="font-medium text-neutral-700">{{ $project->visibilityLabel() }}</span></span>
                 @if ($canManage)
