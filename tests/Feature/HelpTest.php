@@ -128,7 +128,7 @@ class HelpTest extends TestCase
     public function test_menu_access_matches_the_sidebar_for_every_role(): void
     {
         $routes = [
-            'tasks' => 'tasks.index', 'shift-comm' => 'shift-comm.index', 'employees' => 'employees.index',
+            'tasks' => 'tasks.index', 'shift-comm' => 'shift-comm.index', 'projects' => 'projects.index', 'employees' => 'employees.index',
             'organization-chart' => 'organization-chart.index', 'qr-codes' => 'employees.qr-codes',
             'plant-manager' => 'plant-manager.edit', 'organization' => 'organization.landing',
             'overtime' => 'overtime.index', 'job-descriptions' => 'job-descriptions.index',

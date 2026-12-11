@@ -37,6 +37,7 @@ use App\Http\Controllers\ReliabilityMasterDataController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ShiftCommController;
 use App\Http\Controllers\SignatoryController;
 use App\Http\Controllers\SkillCatalogController;
@@ -298,6 +299,20 @@ Route::middleware(['auth', 'verified'])->prefix('tasks')->name('tasks.')->group(
     Route::post('/{task}/checklist', [TaskController::class, 'storeChecklistItem'])->name('checklist.store');
     Route::post('/{task}/checklist/{item}/toggle', [TaskController::class, 'toggleChecklistItem'])->name('checklist.toggle');
     Route::delete('/{task}/checklist/{item}', [TaskController::class, 'destroyChecklistItem'])->name('checklist.destroy');
+});
+
+// Projects: MS-Project-style schedules. Open to every signed-in non-guest
+// user; who sees / edits each project is decided by ProjectPolicy.
+Route::middleware(['auth', 'verified'])->prefix('projects')->name('projects.')->group(function () {
+    Route::get('/', [ProjectController::class, 'index'])->name('index');
+    Route::post('/', [ProjectController::class, 'store'])->name('store');
+    Route::get('/{project}', [ProjectController::class, 'show'])->name('show');
+    Route::put('/{project}', [ProjectController::class, 'update'])->name('update');
+    Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
+    Route::post('/{project}/tasks', [ProjectController::class, 'storeTask'])->name('tasks.store');
+    Route::put('/{project}/tasks/{task}', [ProjectController::class, 'updateTask'])->name('tasks.update');
+    Route::delete('/{project}/tasks/{task}', [ProjectController::class, 'destroyTask'])->name('tasks.destroy');
+    Route::post('/{project}/tasks/{task}/move', [ProjectController::class, 'moveTask'])->name('tasks.move');
 });
 
 // Shift Comm: technicians' machine activity log shared across shifts. Open to

@@ -29,6 +29,7 @@ class MenuAccess
         $allowed = [
             SidebarMenu::Tasks->value => ! $isGuest,
             SidebarMenu::ShiftComm->value => ! $isGuest,
+            SidebarMenu::Projects->value => ! $isGuest,
             SidebarMenu::Employees->value => $canViewEmployees,
             SidebarMenu::OrganizationChart->value => $canViewEmployees,
             SidebarMenu::QrCodes->value => $canViewEmployees,

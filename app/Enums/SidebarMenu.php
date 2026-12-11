@@ -14,6 +14,7 @@ enum SidebarMenu: string
 {
     case Tasks = 'tasks';
     case ShiftComm = 'shift-comm';
+    case Projects = 'projects';
     case Employees = 'employees';
     case OrganizationChart = 'organization-chart';
     case QrCodes = 'qr-codes';
@@ -43,6 +44,7 @@ enum SidebarMenu: string
         return match ($this) {
             self::Tasks => 'My Task',
             self::ShiftComm => 'Shift Comm',
+            self::Projects => 'Project',
             self::Employees => 'Employees',
             self::OrganizationChart => 'Organization Chart',
             self::QrCodes => 'QR Codes',
@@ -72,7 +74,7 @@ enum SidebarMenu: string
     public function group(): string
     {
         return match ($this) {
-            self::Tasks, self::ShiftComm => 'Task',
+            self::Tasks, self::ShiftComm, self::Projects => 'Task',
             self::Employees, self::OrganizationChart, self::QrCodes, self::PlantManager, self::Organization, self::Overtime => 'People & Organization',
             self::JobDescriptions, self::Skills, self::SkillMatrix, self::CompetencyGap => 'Competency',
             self::TrainingManagement, self::TrainingCalendar, self::TrainingRecords, self::Certificates,
@@ -95,6 +97,7 @@ enum SidebarMenu: string
         return match ($this) {
             self::Tasks => ['tasks.*'],
             self::ShiftComm => ['shift-comm.*'],
+            self::Projects => ['projects.*'],
             self::Employees => ['employees.index', 'employees.create', 'employees.store', 'employees.show', 'employees.edit',
                 'employees.update', 'employees.destroy', 'employees.bulk-destroy', 'employees.import'],
             self::OrganizationChart => ['organization-chart.*'],

@@ -128,7 +128,7 @@ Halaman pertama setelah login. Di bagian atas ada sapaan sesuai waktu (mis. *Goo
 
 Anda masuk sebagai **tamu**. Akun tamu dipakai bersama dan bersifat **hanya-lihat**:
 - Anda dapat melihat data di menu yang tersedia di sidebar, tetapi **tidak dapat menambah, mengubah, atau menghapus** apa pun — apa pun pengaturannya.
-- Halaman Profile, Face Login, Task, dan Shift Comm tidak tersedia untuk tamu.
+- Halaman Profile, Face Login, Task, Shift Comm, dan Project tidak tersedia untuk tamu.
 - Gunakan filter, pencarian, dan ekspor di halaman daftar untuk menelusuri data.
 - Untuk login ke akun pribadi, klik tombol **Login** di pojok kanan atas: form login muncul melayang di atas halaman, sehingga Anda tidak keluar dari halaman yang sedang dibuka. Setelah berhasil, halaman dimuat ulang dengan akun Anda; bila salah password, pesan error tampil di form dan Anda tetap sebagai tamu.
 - Untuk mendapat akun pribadi dengan hak lebih luas, hubungi Administrator atau HR.
@@ -136,7 +136,7 @@ Anda masuk sebagai **tamu**. Akun tamu dipakai bersama dan bersifat **hanya-liha
 ---
 <!-- /only -->
 
-<!-- only:tasks|shift-comm -->
+<!-- only:tasks|shift-comm|projects -->
 ## Task
 
 <!-- only:tasks -->
@@ -167,6 +167,43 @@ Catatan komunikasi antar-shift (serah terima).
 6. Filter **Shift**, **Torsion Shaft**, dan **Estafet Torsion Shaft** bisa memilih lebih dari satu nilai sekaligus. Di layar komputer, tabel daftar muat selebar layar tanpa perlu digeser kiri-kanan; kolom Date dan Shift ditampilkan bertumpuk, No. Mesin dan Machine Type digabung dalam kolom **Machine**, status Torsion Shaft tampil sebagai label berwarna (merah = YA), dan teks Problem yang panjang dipotong 2 baris (arahkan kursor ke teks untuk melihat lengkapnya). Di layar kecil (HP), tabel tetap bisa digeser ke samping.
 7. Pengguna dengan peran **Administrator** memiliki akses khusus untuk melakukan **Export XLSX** (mengunduh data sesuai filter aktif) dan **Import XLSX** (mengunggah/memperbarui data Shift Comm melalui file Excel). Tombol aksi dan modal impor disembunyikan untuk peran selain Administrator.
 8. Bila ada mesin dengan problem Torsion Shaft berulang (ambang batas kejadian dan rentang rolling days dapat diatur dinamis di Master Data, default: minimal 4 kali dalam rentang rolling 7 hari terakhir), bar notifikasi peringatan muncul tepat di atas kontrol filter sebagai komponen dropdown overlay. Ketika diklik, panel rincian terbuka melayang di atas konten (overlay) tanpa menggeser tata letak halaman. Di dalamnya, pesan utama menampilkan peringatan umum dan daftar setiap nomor mesin yang bermasalah disertai rentang tanggal kejadian aktualnya masing-masing ([Tanggal Awal] s/d [Tanggal Akhir]). Setiap nomor mesin dapat diklik untuk langsung menyaring dan menampilkan rincian record laporan problem mesin tersebut pada tabel utama Shift Comm (dengan filter nomor mesin dan kategori Torsion Shaft aktif). Komponen ini otomatis tersembunyi jika tidak ada problem berulang.
+<!-- /only -->
+
+<!-- only:projects -->
+### Project
+Penjadwalan proyek dengan tampilan mirip **Microsoft Project**: tabel task di kiri dan **Gantt chart** di kanan.
+
+**Membuat project**
+1. Buka **Task → Project**, klik **+ New Project**, isi nama (dan deskripsi bila perlu).
+2. Pilih **siapa yang boleh melihat** project:
+   - **Only me**: hanya Anda (ditambah editor yang Anda tambahkan).
+   - **Selected people**: centang **My superiors** (atasan langsung Anda dan seluruh atasan di atasnya), dan/atau **My team** (bawahan langsung Anda). Pilihan **My team** hanya muncul bila Anda memiliki bawahan, dan minimal satu pilihan harus dicentang.
+   - **Everyone**: semua pengguna yang login (kecuali tamu).
+3. Daftar project dibagi menjadi **My projects** dan **Shared with me**, lengkap dengan tanggal mulai/selesai, jumlah task, dan rata-rata progres.
+
+Atasan dan bawahan dibaca dari isian **Supervisor** di data karyawan. Bila akun Anda belum terhubung ke data karyawan, pilihan atasan/tim tidak berlaku; hubungi Administrator/HR.
+
+**Mengisi jadwal**
+1. Klik **+ Task** atau **◆ Milestone**, lalu isi nama, **Start**, **Finish**, **% Complete**, **Resource (PIC)**, **Summary task (parent)**, **Predecessor**, dan catatan. Milestone hanya memiliki satu tanggal dan tampil sebagai belah ketupat.
+2. Bila sebuah task sedang dipilih, task baru otomatis dimulai sehari setelah task terpilih selesai, dengan task terpilih sebagai predecessor-nya.
+3. Klik baris untuk memilihnya, **klik dua kali** (di tabel atau di bar Gantt) untuk membuka **Task Information** dan mengedit atau menghapus task.
+4. Saat ada task terpilih, tombol di toolbar dapat dipakai untuk:
+   - **+ Subtask**: menambah subtask di bawahnya,
+   - **⇤ / ⇥**: outdent / indent (menjadikannya subtask dari task di atasnya),
+   - **↑ / ↓**: memindah urutan task.
+5. Task yang memiliki subtask menjadi **summary task** (huruf tebal, bar hitam). Tanggal dan % progresnya dihitung otomatis dari subtask (progres dibobot dengan durasi). Klik ▸/▾ untuk menciutkan atau membuka subtask. Menghapus summary task ikut menghapus seluruh subtask-nya.
+6. Predecessor bertipe *finish-to-start* dan digambar sebagai panah di Gantt. Tanggal task **tidak** bergeser otomatis bila predecessor berubah, jadi sesuaikan secara manual.
+
+**Gantt chart**
+- Pilih skala waktu **Day / Week / Month**. Tombol **Today** menggulir ke hari ini (garis merah).
+- Bar biru menunjukkan durasi task; bagian yang lebih gelap menunjukkan % selesai. Nama PIC tampil di samping bar. Pada skala Day, akhir pekan diberi warna abu-abu.
+- Lebar tabel kiri dapat diubah dengan menarik sudut kanan bawahnya.
+
+**Hak akses**
+- **Pemilik** project dan **Administrator** dapat mengubah pengaturan (**Settings**: nama, visibilitas, editor) dan menghapus project.
+- **Editor** (pengguna yang ditambahkan pemilik di **Settings → Editors**) dapat menambah, mengubah, dan menghapus task, dan selalu bisa membuka project apa pun visibilitasnya.
+- Pengguna lain yang dapat melihat project hanya bisa membaca.
+- Administrator dapat melihat semua project.
 <!-- /only -->
 
 ---
@@ -565,6 +602,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Menu baru **Task → Project**: jadwal proyek bergaya Microsoft Project (tabel task + Gantt chart, subtask, milestone, predecessor), dengan visibilitas yang diatur pemilik (hanya saya / atasan / tim / semua orang) serta editor. |
 | 2026-12-11 | New Shift Comm: setelah Machine No. diisi, isian lain otomatis terisi dari entri terakhir mesin tersebut (isian yang sudah diketik tidak ditimpa; pertanyaan Torsion Shaft tetap kosong). |
 | 2026-12-11 | Shift Comm: tampilan tabel diperbarui — kolom Actions berisi ikon View/Edit/Delete, kolom Machine menggabungkan No. Mesin + tipe, Torsion Shaft berupa label berwarna. |
 | 2026-12-11 | Shift Comm: tabel daftar di layar komputer kini muat selebar layar tanpa geser kiri-kanan; Date dan Shift digabung dalam satu kolom, teks Problem panjang dipotong 2 baris (arahkan kursor untuk melihat lengkap). |
