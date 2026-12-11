@@ -147,13 +147,18 @@ class UserManagementController extends Controller
      */
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
-        $data = $request->validate([
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $nik = $user->employee?->employee_number ?: $user->username;
 
-        $user->forceFill(['password' => Hash::make($data['password'])])->save();
+        if (blank($nik)) {
+            return redirect()->route('admin.users.edit', $user)->with('status', "{$user->name} has no NIK (no linked employee), so the password cannot be reset to NIK.");
+        }
 
-        return redirect()->route('admin.users.edit', $user)->with('status', "Password for {$user->name} has been reset.");
+        $user->forceFill([
+            'password' => Hash::make($nik),
+            'must_change_password' => true,
+        ])->save();
+
+        return back()->with('status', "Password for {$user->name} has been reset to their NIK. They must change it on next login.");
     }
 
     /**

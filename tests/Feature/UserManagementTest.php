@@ -270,17 +270,14 @@ class UserManagementTest extends TestCase
         $admin->assignRole(RoleName::Administrator->value);
 
         $staff = User::factory()->create(['email' => 'staff@example.com']);
+        $staff->forceFill(['username' => 'emp123'])->save();
         $staff->assignRole(RoleName::MaintenanceStaff->value);
 
-        $response = $this->actingAs($admin)->post(route('admin.users.reset-password', $staff), [
-            'password' => 'newpassword123',
-            'password_confirmation' => 'newpassword123',
-        ]);
+        $this->actingAs($admin)->post(route('admin.users.reset-password', $staff))->assertRedirect();
 
-        $response->assertRedirect(route('admin.users.edit', $staff));
-
-        $this->post(route('login'), ['email' => 'staff@example.com', 'password' => 'newpassword123'])
-            ->assertRedirect(route('dashboard'));
+        $staff->refresh();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('emp123', $staff->password));
+        $this->assertTrue($staff->must_change_password);
     }
 
     public function test_a_non_administrator_cannot_reset_passwords_or_delete_users(): void
@@ -292,10 +289,7 @@ class UserManagementTest extends TestCase
         $staff = User::factory()->create();
         $staff->assignRole(RoleName::MaintenanceStaff->value);
 
-        $this->actingAs($manager)->post(route('admin.users.reset-password', $staff), [
-            'password' => 'newpassword123',
-            'password_confirmation' => 'newpassword123',
-        ])->assertForbidden();
+        $this->actingAs($manager)->post(route('admin.users.reset-password', $staff))->assertForbidden();
 
         $this->actingAs($manager)->delete(route('admin.users.destroy', $staff))->assertForbidden();
 

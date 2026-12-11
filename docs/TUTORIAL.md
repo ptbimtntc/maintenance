@@ -557,7 +557,7 @@ Gunakan kotak **pencarian nama/email** di atas daftar untuk cepat menemukan peng
 - ubah role,
 - atur **hak edit per menu** (Employees, Organization, Job Descriptions, Skills & Competencies, Training, Certificates, Development Plans). Mencentang berarti boleh edit; tidak mencentang berarti read-only (disimpan sebagai penolakan eksplisit).
 
-**Reset Password & Delete User** (khusus role **Administrator**): di halaman **Edit** pengguna tersedia bagian untuk mengatur ulang password pengguna lain tanpa perlu tahu password lamanya, serta menghapus akun secara permanen. Tombol **Delete** juga tersedia langsung dari daftar User Management. Administrator tidak bisa menghapus akunnya sendiri.
+**Reset Password & Delete User** (khusus role **Administrator**): di halaman **Edit** pengguna, tombol **Reset Password to NIK** cukup diklik sekali untuk mengembalikan password pengguna menjadi **NIK**-nya; saat login berikutnya pengguna tersebut wajib mengganti password sendiri. (Akun tanpa karyawan/NIK terhubung tidak bisa direset dengan cara ini.) Di halaman yang sama akun juga bisa dihapus permanen. Di daftar User Management, aksi tiap baris berupa ikon: **pensil** (Manage) dan **tempat sampah** (Delete). Administrator tidak bisa menghapus akunnya sendiri.
 
 ### Menu Visibility
 Atur menu sidebar yang tampil per pengguna. Menu yang disembunyikan juga tidak bisa dibuka lewat URL. Tersedia pengaturan massal untuk banyak pengguna sekaligus.
@@ -614,6 +614,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | User Management: tombol Manage/Delete di tabel diganti ikon; **Reset Password** Administrator kini satu klik mengembalikan password ke NIK dan pengguna wajib menggantinya saat login berikutnya. |
 | 2026-12-11 | Form lengkapi profil: Preferred Name, Education, dan Years of Experience dihapus; ditambah **Date Joined**; Education tetap ada khusus karyawan Apprentice. |
 | 2026-12-11 | Form lengkapi profil: Technical Background kini pilihan ELECTRIC / MECHANIC; foto yang sudah ada ditampilkan beserta pratinjau foto baru. |
 | 2026-12-11 | Link bersama **/my-profile/complete** untuk melengkapi data diri sesuai akun yang login; Email dan Phone kini wajib diisi (juga di link onboarding pribadi). |

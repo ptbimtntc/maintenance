@@ -68,22 +68,12 @@
         @role(\App\Enums\RoleName::Administrator->value)
             <div class="rounded-lg border border-neutral-200 bg-white p-6 shadow-md">
                 <h3 class="text-sm font-semibold text-neutral-900">Reset Password</h3>
-                <p class="mt-1 text-sm text-neutral-500">Set a new password for this user. They will need to use it on their next login.</p>
+                <p class="mt-1 text-sm text-neutral-500">Resets this user's password to their NIK (employee number). They will be required to change it themselves on their next login.</p>
 
-                <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" class="mt-4 flex justify-end"
+                      onsubmit="return confirm('Reset password for {{ $user->name }} to their NIK?');">
                     @csrf
-                    <div>
-                        <x-input-label for="password" value="New Password" />
-                        <x-text-input id="password" name="password" type="password" class="mt-1 block w-full" required autocomplete="new-password" />
-                        <x-input-error :messages="$errors->get('password')" class="mt-1" />
-                    </div>
-                    <div>
-                        <x-input-label for="password_confirmation" value="Confirm New Password" />
-                        <x-text-input id="password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" required autocomplete="new-password" />
-                    </div>
-                    <div class="sm:col-span-2 flex justify-end">
-                        <x-button type="submit">Reset Password</x-button>
-                    </div>
+                    <x-button type="submit">Reset Password to NIK</x-button>
                 </form>
             </div>
 
