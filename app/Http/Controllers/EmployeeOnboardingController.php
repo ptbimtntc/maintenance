@@ -56,6 +56,11 @@ class EmployeeOnboardingController extends Controller
      */
     public function selfEdit(Request $request): View
     {
+        // Visitors without a session land on the shared Guest account. A 403
+        // here makes the global handler in bootstrap/app.php drop that Guest
+        // session and send them to the login page, then back to this link.
+        abort_if($request->user()->hasRole(RoleName::Guest->value), 403);
+
         return view('onboarding.edit', [
             'employee' => $this->selfEmployee($request),
             'valid' => true,

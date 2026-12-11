@@ -178,4 +178,16 @@ class EmployeeSelfOnboardingTest extends TestCase
 
         $this->assertSame('SMK Teknik Mesin', $employee->fresh()->education);
     }
+
+    public function test_guest_session_is_sent_to_login_and_back(): void
+    {
+        $guest = User::factory()->create();
+        $guest->assignRole(RoleName::Guest->value);
+
+        $this->actingAs($guest)->get(route('onboarding.self'))
+            ->assertRedirect(route('login'));
+
+        $this->assertGuest();
+        $this->assertSame(route('onboarding.self'), session('url.intended'));
+    }
 }
