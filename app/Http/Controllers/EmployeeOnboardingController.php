@@ -96,7 +96,7 @@ class EmployeeOnboardingController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee->id)],
             'phone' => ['required', 'string', 'max:30'],
             'education' => ['nullable', 'string', 'max:255'],
-            'technical_background' => ['nullable', 'string', 'max:255'],
+            'technical_background' => ['nullable', Rule::in(Employee::TECHNICAL_BACKGROUNDS)],
             'years_of_experience' => ['nullable', 'integer', 'min:0', 'max:60'],
             'photo' => ['nullable', 'image', 'max:2048'],
         ]);

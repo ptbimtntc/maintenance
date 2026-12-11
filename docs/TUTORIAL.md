@@ -70,7 +70,7 @@ Ada dua cara melengkapi data diri:
 - **Link bersama `/my-profile/complete`** (satu link untuk semua orang). Buka link itu, **login** dengan akun Anda, lalu aplikasi otomatis membuka data karyawan milik Anda sendiri. Link ini bisa dibuka kapan saja untuk memperbarui data (mis. nomor HP berubah). Bila muncul pesan *No employee record linked*, akun Anda belum terhubung ke data karyawan: hubungi HR / People Development. Akun tamu tidak bisa memakai link ini.
 - **Link onboarding pribadi** (biasanya lewat QR) dari HR, untuk karyawan yang belum punya akun. Buka link itu (tanpa login), lengkapi data, lalu kirim. Link ini hanya bisa dipakai sekali dan punya masa berlaku; bila kedaluwarsa atau tidak ditemukan, minta HR membuat link baru dari profil karyawan.
 
-Di kedua cara, **Email** dan **Phone (WhatsApp)** wajib diisi karena dipakai aplikasi untuk menghubungi Anda. Data jabatan, departemen, dan atasan tetap diatur oleh HR.
+Di kedua cara, **Email** dan **Phone (WhatsApp)** wajib diisi karena dipakai aplikasi untuk menghubungi Anda. **Technical Background** dipilih antara **ELECTRIC** atau **MECHANIC**. Bila Anda sudah pernah mengunggah foto, foto tersebut tampil di bagian **Photo**; pilih file baru hanya bila ingin menggantinya (pratinjau foto baru langsung muncul). Data jabatan, departemen, dan atasan tetap diatur oleh HR.
 
 ---
 
@@ -614,6 +614,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Form lengkapi profil: Technical Background kini pilihan ELECTRIC / MECHANIC; foto yang sudah ada ditampilkan beserta pratinjau foto baru. |
 | 2026-12-11 | Link bersama **/my-profile/complete** untuk melengkapi data diri sesuai akun yang login; Email dan Phone kini wajib diisi (juga di link onboarding pribadi). |
 | 2026-12-11 | Task → Project: pemilik project menerima email pengingat setiap pagi untuk task yang due date-nya besok (H-1) atau hari ini (H) dan belum 100%. |
 | 2026-12-11 | Task → Project: tombol **Panduan** membuka panel tutorial di dalam halaman Project (terbuka otomatis pada kunjungan pertama). |

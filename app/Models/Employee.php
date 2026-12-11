@@ -49,6 +49,8 @@ class Employee extends Model
      * and are deliberately excluded, since that unauthenticated form has no
      * login to protect them with.
      */
+    public const TECHNICAL_BACKGROUNDS = ['ELECTRIC', 'MECHANIC'];
+
     public const SELF_SERVICE_FIELDS = [
         'preferred_name', 'photo_path', 'gender', 'date_of_birth', 'email', 'phone',
         'education', 'technical_background', 'years_of_experience',

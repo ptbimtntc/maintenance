@@ -91,7 +91,18 @@
 
                     <div>
                         <x-input-label for="photo" value="Photo (optional)" />
-                        <input id="photo" type="file" name="photo" accept="image/*" class="mt-1 block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white shadow-sm transition hover:file:bg-brand-700" />
+                        <div class="mt-1 flex items-center gap-4">
+                            @php($currentPhoto = $employee->photo_path ? \Illuminate\Support\Facades\URL::signedRoute('employees.photo.signed', ['employee' => $employee->id, 'v' => $employee->updated_at?->timestamp], absolute: false) : null)
+                            <img id="photo-preview" src="{{ $currentPhoto }}" alt="Your photo" class="h-20 w-20 shrink-0 rounded-full border border-neutral-200 object-cover {{ $currentPhoto ? '' : 'hidden' }}" />
+                            <div class="min-w-0 flex-1">
+                                <input id="photo" type="file" name="photo" accept="image/*"
+                                    onchange="if (this.files[0]) { const p = document.getElementById('photo-preview'); p.src = URL.createObjectURL(this.files[0]); p.classList.remove('hidden'); }"
+                                    class="block w-full text-sm text-neutral-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white shadow-sm transition hover:file:bg-brand-700" />
+                                @if ($currentPhoto)
+                                    <p class="mt-1 text-xs text-neutral-500">This is your current photo. Choose a new file only if you want to replace it.</p>
+                                @endif
+                            </div>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -131,7 +142,13 @@
 
                         <div class="sm:col-span-2">
                             <x-input-label for="technical_background" value="Technical Background" />
-                            <x-text-input id="technical_background" name="technical_background" class="mt-1 block w-full" value="{{ old('technical_background', $employee->technical_background) }}" />
+                            @php($tb = old('technical_background', $employee->technical_background))
+                            <select id="technical_background" name="technical_background" class="mt-1 block w-full rounded-md border-neutral-300 text-sm">
+                                <option value="">Not specified</option>
+                                @foreach (\App\Models\Employee::TECHNICAL_BACKGROUNDS as $option)
+                                    <option value="{{ $option }}" @selected(strtoupper((string) $tb) === $option)>{{ $option }}</option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <div>

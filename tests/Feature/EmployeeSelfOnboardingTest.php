@@ -101,4 +101,37 @@ class EmployeeSelfOnboardingTest extends TestCase
             'phone' => '0812',
         ])->assertForbidden();
     }
+
+    public function test_technical_background_must_be_electric_or_mechanic(): void
+    {
+        $user = User::factory()->create();
+        $employee = Employee::factory()->forUser($user)->create();
+        $base = ['email' => 'me@example.com', 'phone' => '0812'];
+
+        $this->actingAs($user)->post(route('onboarding.self.update'), $base + ['technical_background' => 'Welding'])
+            ->assertSessionHasErrors('technical_background');
+
+        $this->actingAs($user)->post(route('onboarding.self.update'), $base + ['technical_background' => 'MECHANIC'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('MECHANIC', $employee->fresh()->technical_background);
+
+        $this->flushSession();
+        $this->actingAs($user)->get(route('onboarding.self'))
+            ->assertSee('<option value="MECHANIC" selected', false);
+    }
+
+    public function test_existing_photo_is_shown(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->forUser($user)->create(['photo_path' => null]);
+
+        $this->actingAs($user)->get(route('onboarding.self'))
+            ->assertDontSee('This is your current photo');
+
+        $user->employee->update(['photo_path' => 'employee-photos/x.jpg']);
+
+        $this->actingAs($user)->get(route('onboarding.self'))
+            ->assertSee('This is your current photo')
+            ->assertSee('/employee-photos/'.$user->employee->id, false);
+    }
 }
