@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RoleName;
 use App\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,12 +37,64 @@ class EmployeeOnboardingController extends Controller
             return view('onboarding.edit', ['employee' => $employee, 'valid' => false]);
         }
 
+        $this->saveSelfServiceData($request, $employee);
+
+        // The token is kept (not nulled) so revisiting the same link after
+        // completion still resolves to this employee and shows a clear
+        // "already completed" message instead of a generic "not found".
+        // onboardingLinkIsActive() is what actually blocks re-submission.
+        $employee->forceFill(['profile_completed_at' => now()])->save();
+
+        return view('onboarding.edit', ['employee' => $employee, 'valid' => false, 'justCompleted' => true]);
+    }
+
+    /**
+     * Shared, login-protected variant: one link for everyone. The employee
+     * is resolved from the logged-in account, so nobody can reach someone
+     * else's record through this route. Can be revisited any time to keep
+     * contact details up to date.
+     */
+    public function selfEdit(Request $request): View
+    {
+        return view('onboarding.edit', [
+            'employee' => $this->selfEmployee($request),
+            'valid' => true,
+            'selfService' => true,
+            'justCompleted' => (bool) session('profile_saved'),
+        ]);
+    }
+
+    public function selfUpdate(Request $request): RedirectResponse
+    {
+        $employee = $this->selfEmployee($request);
+        abort_unless($employee, 403);
+
+        $this->saveSelfServiceData($request, $employee);
+        $employee->forceFill(['profile_completed_at' => $employee->profile_completed_at ?? now()])->save();
+
+        return redirect()->route('onboarding.self')->with('profile_saved', true);
+    }
+
+    private function selfEmployee(Request $request): ?Employee
+    {
+        $user = $request->user();
+
+        if ($user->hasRole(RoleName::Guest->value)) {
+            return null;
+        }
+
+        return $user->employee;
+    }
+
+    private function saveSelfServiceData(Request $request, Employee $employee): void
+    {
         $data = $request->validate([
             'preferred_name' => ['nullable', 'string', 'max:255'],
             'gender' => ['nullable', Rule::in(['Male', 'Female'])],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
+            // Email and phone are mandatory: the app uses them to reach the employee.
+            'email' => ['required', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee->id)],
+            'phone' => ['required', 'string', 'max:30'],
             'education' => ['nullable', 'string', 'max:255'],
             'technical_background' => ['nullable', 'string', 'max:255'],
             'years_of_experience' => ['nullable', 'integer', 'min:0', 'max:60'],
@@ -54,13 +107,5 @@ class EmployeeOnboardingController extends Controller
             $path = $request->file('photo')->store('employee-photos', 'public');
             $employee->update(['photo_path' => $path]);
         }
-
-        // The token is kept (not nulled) so revisiting the same link after
-        // completion still resolves to this employee and shows a clear
-        // "already completed" message instead of a generic "not found".
-        // onboardingLinkIsActive() is what actually blocks re-submission.
-        $employee->forceFill(['profile_completed_at' => now()])->save();
-
-        return view('onboarding.edit', ['employee' => $employee, 'valid' => false, 'justCompleted' => true]);
     }
 }

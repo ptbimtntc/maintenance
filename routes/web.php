@@ -95,6 +95,11 @@ Route::get('/', function () {
     return redirect()->route(auth()->check() ? 'dashboard' : 'guest-login');
 });
 
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/my-profile/complete', [EmployeeOnboardingController::class, 'selfEdit'])->name('onboarding.self');
+    Route::post('/my-profile/complete', [EmployeeOnboardingController::class, 'selfUpdate'])->name('onboarding.self.update');
+});
+
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');

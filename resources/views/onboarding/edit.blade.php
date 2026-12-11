@@ -21,7 +21,16 @@
         <p class="text-center text-sm text-neutral-500">PT Bekaert Indonesia</p>
 
         <div class="mt-8 w-full rounded-lg border border-neutral-200 bg-white p-6 shadow-md sm:p-8">
-            @if (! $employee)
+            @if (! $employee && ($selfService ?? false))
+                <div class="text-center">
+                    <svg class="mx-auto h-10 w-10 text-warning-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h2 class="mt-3 text-base font-semibold text-neutral-900">No employee record linked</h2>
+                    <p class="mt-1 text-sm text-neutral-500">Your account ({{ auth()->user()->email }}) isn't linked to an employee record yet. Please contact HR / People Development.</p>
+                    <a href="{{ route('dashboard') }}" class="mt-4 inline-block text-sm text-brand-600 underline">Back to dashboard</a>
+                </div>
+            @elseif (! $employee)
                 <div class="text-center">
                     <svg class="mx-auto h-10 w-10 text-danger-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -36,6 +45,12 @@
                     </svg>
                     <h2 class="mt-3 text-base font-semibold text-neutral-900">Thank you, {{ $employee->full_name }}!</h2>
                     <p class="mt-1 text-sm text-neutral-500">Your profile has been updated. You can close this page now.</p>
+                    @if ($selfService ?? false)
+                        <div class="mt-4 flex justify-center gap-4 text-sm">
+                            <a href="{{ route('onboarding.self') }}" class="text-brand-600 underline">Edit again</a>
+                            <a href="{{ route('dashboard') }}" class="text-brand-600 underline">Go to dashboard</a>
+                        </div>
+                    @endif
                 </div>
             @elseif (! $valid)
                 <div class="text-center">
@@ -57,7 +72,7 @@
                 <div class="mb-6">
                     <h2 class="text-base font-semibold text-neutral-900">Welcome, {{ $employee->full_name }}!</h2>
                     <p class="mt-1 text-sm text-neutral-500">
-                        HR has created your employee record ({{ $employee->employee_number }}). Please complete the details below.
+                        Employee number {{ $employee->employee_number }}. Please complete the details below. Email and phone are required &mdash; the app uses them to contact you.
                     </p>
                 </div>
 
@@ -71,7 +86,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('onboarding.update', $employee->profile_completion_token) }}" enctype="multipart/form-data" class="space-y-4">
+                <form method="POST" action="{{ ($selfService ?? false) ? route('onboarding.self.update') : route('onboarding.update', $employee->profile_completion_token) }}" enctype="multipart/form-data" class="space-y-4">
                     @csrf
 
                     <div>
@@ -100,13 +115,13 @@
                         </div>
 
                         <div>
-                            <x-input-label for="phone" value="Phone" />
-                            <x-text-input id="phone" name="phone" class="mt-1 block w-full" value="{{ old('phone', $employee->phone) }}" />
+                            <x-input-label for="phone" value="Phone (WhatsApp) *" />
+                            <x-text-input id="phone" type="tel" name="phone" required class="mt-1 block w-full" value="{{ old('phone', $employee->phone) }}" />
                         </div>
 
                         <div class="sm:col-span-2">
-                            <x-input-label for="email" value="Email" />
-                            <x-text-input id="email" type="email" name="email" class="mt-1 block w-full" value="{{ old('email', $employee->email) }}" />
+                            <x-input-label for="email" value="Email *" />
+                            <x-text-input id="email" type="email" name="email" required class="mt-1 block w-full" value="{{ old('email', $employee->email) }}" />
                         </div>
 
                         <div class="sm:col-span-2">
