@@ -19,3 +19,7 @@ Schedule::command('app:send-weekly-supervisor-digest')->weeklyOn(1, '07:00');
 // a single cross-module workbook (Training + Overtime + Certificates) for
 // whoever holds "View reports", rather than each module's own export.
 Schedule::command('app:send-combined-report')->monthlyOn(1, '07:30');
+
+// Project owners get one email per morning listing their unfinished tasks
+// due tomorrow (H-1) and today (H).
+Schedule::command('app:send-project-due-reminders')->dailyAt('07:00');

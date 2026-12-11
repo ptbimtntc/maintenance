@@ -201,6 +201,11 @@ Atasan dan bawahan dibaca dari isian **Supervisor** di data karyawan. Bila akun 
 - Bar biru menunjukkan durasi task; bagian yang lebih gelap menunjukkan % selesai. Nama PIC tampil di samping bar. Pada skala Day, akhir pekan diberi warna abu-abu.
 - Lebar tabel kiri dapat diubah dengan menarik sudut kanan bawahnya.
 
+**Pengingat due date (email)**
+- Setiap pagi pukul 07.00, **pemilik project** menerima email (dan notifikasi di ikon lonceng) berisi daftar task yang progresnya belum 100% dan due date-nya **besok (H-1)** atau **hari ini (H)**. Semua task dari project yang Anda miliki digabung dalam satu email per hari.
+- Yang dihitung hanya task biasa (bukan summary task). Pengingat dikirim sekali untuk H-1 dan sekali untuk hari H. Bila tanggal selesai task diubah, pengingat dikirim lagi sesuai tanggal yang baru.
+- Task yang sudah 100% tidak diingatkan. Editor dan PIC tidak menerima email ini, hanya pemilik project.
+
 **Hak akses**
 - **Pemilik** project dan **Administrator** dapat mengubah pengaturan (**Settings**: nama, visibilitas, editor) dan menghapus project.
 - **Editor** (pengguna yang ditambahkan pemilik di **Settings → Editors**) dapat menambah, mengubah, dan menghapus task, dan selalu bisa membuka project apa pun visibilitasnya.
@@ -604,6 +609,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Task → Project: pemilik project menerima email pengingat setiap pagi untuk task yang due date-nya besok (H-1) atau hari ini (H) dan belum 100%. |
 | 2026-12-11 | Task → Project: tombol **Panduan** membuka panel tutorial di dalam halaman Project (terbuka otomatis pada kunjungan pertama). |
 | 2026-12-11 | Menu baru **Task → Project**: jadwal proyek bergaya Microsoft Project (tabel task + Gantt chart, subtask, milestone, predecessor), dengan visibilitas yang diatur pemilik (hanya saya / atasan / tim / semua orang) serta editor. |
 | 2026-12-11 | New Shift Comm: setelah Machine No. diisi, isian lain otomatis terisi dari entri terakhir mesin tersebut (isian yang sudah diketik tidak ditimpa; pertanyaan Torsion Shaft tetap kosong). |
