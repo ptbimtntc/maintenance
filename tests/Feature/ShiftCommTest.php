@@ -101,16 +101,16 @@ class ShiftCommTest extends TestCase
 
         // Author sees Delete (list + show) within the grace period.
         $this->actingAs($author)->get(route('shift-comm.show', $comm))->assertSee('>Delete</button>', false);
-        $this->actingAs($author)->get(route('shift-comm.index'))->assertSee('>Delete</button>', false);
+        $this->actingAs($author)->get(route('shift-comm.index'))->assertSee('data-action="delete"', false);
 
         // Other non-admin staff never can.
-        $this->actingAs($other)->get(route('shift-comm.index'))->assertDontSee('>Delete</button>', false);
+        $this->actingAs($other)->get(route('shift-comm.index'))->assertDontSee('data-action="delete"', false);
         $this->actingAs($other)->delete(route('shift-comm.destroy', $comm))->assertForbidden();
 
         // After the grace period the author loses the Delete button and access.
         $this->travel(6)->hours();
         $this->actingAs($author)->get(route('shift-comm.show', $comm))->assertDontSee('>Delete</button>', false);
-        $this->actingAs($author)->get(route('shift-comm.index'))->assertDontSee('>Delete</button>', false);
+        $this->actingAs($author)->get(route('shift-comm.index'))->assertDontSee('data-action="delete"', false);
         $this->actingAs($author)->delete(route('shift-comm.destroy', $comm))->assertForbidden();
 
         // Administrator can always delete.
