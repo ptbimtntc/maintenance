@@ -88,18 +88,25 @@ class EmployeeOnboardingController extends Controller
 
     private function saveSelfServiceData(Request $request, Employee $employee): void
     {
-        $data = $request->validate([
-            'preferred_name' => ['nullable', 'string', 'max:255'],
+        $rules = [
             'gender' => ['nullable', Rule::in(['Male', 'Female'])],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'date_joined' => ['nullable', 'date', 'before_or_equal:today'],
             // Email and phone are mandatory: the app uses them to reach the employee.
             'email' => ['required', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee->id)],
             'phone' => ['required', 'string', 'max:30'],
-            'education' => ['nullable', 'string', 'max:255'],
             'technical_background' => ['nullable', Rule::in(Employee::TECHNICAL_BACKGROUNDS)],
-            'years_of_experience' => ['nullable', 'integer', 'min:0', 'max:60'],
             'photo' => ['nullable', 'image', 'max:2048'],
-        ]);
+        ];
+
+        if ($employee->isApprentice()) {
+            $rules['education'] = ['nullable', 'string', 'max:255'];
+        }
+
+        // validate() returns only the keys that have rules, so fields removed
+        // from the form (preferred name, years of experience, education for
+        // non-apprentices) can never be changed through this flow.
+        $data = $request->validate($rules);
 
         $employee->update(collect($data)->except('photo')->toArray());
 

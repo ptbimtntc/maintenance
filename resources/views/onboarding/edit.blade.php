@@ -107,11 +107,6 @@
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <x-input-label for="preferred_name" value="Preferred Name (optional)" />
-                            <x-text-input id="preferred_name" name="preferred_name" class="mt-1 block w-full" value="{{ old('preferred_name', $employee->preferred_name) }}" />
-                        </div>
-
-                        <div>
                             <x-input-label for="gender" value="Gender" />
                             <select id="gender" name="gender" class="mt-1 block w-full rounded-md border-neutral-300 text-sm">
                                 <option value="">Not specified</option>
@@ -126,6 +121,11 @@
                         </div>
 
                         <div>
+                            <x-input-label for="date_joined" value="Date Joined" />
+                            <x-text-input id="date_joined" type="date" name="date_joined" class="mt-1 block w-full" value="{{ old('date_joined', $employee->date_joined?->format('Y-m-d')) }}" />
+                        </div>
+
+                        <div>
                             <x-input-label for="phone" value="Phone (WhatsApp) *" />
                             <x-text-input id="phone" type="tel" name="phone" required class="mt-1 block w-full" value="{{ old('phone', $employee->phone) }}" />
                         </div>
@@ -135,10 +135,12 @@
                             <x-text-input id="email" type="email" name="email" required class="mt-1 block w-full" value="{{ old('email', $employee->email) }}" />
                         </div>
 
-                        <div class="sm:col-span-2">
-                            <x-input-label for="education" value="Education" />
-                            <x-text-input id="education" name="education" class="mt-1 block w-full" value="{{ old('education', $employee->education) }}" placeholder="e.g. D3 Mechanical Engineering" />
-                        </div>
+                        @if ($employee->isApprentice())
+                            <div class="sm:col-span-2">
+                                <x-input-label for="education" value="Education" />
+                                <x-text-input id="education" name="education" class="mt-1 block w-full" value="{{ old('education', $employee->education) }}" placeholder="e.g. D3 Mechanical Engineering" />
+                            </div>
+                        @endif
 
                         <div class="sm:col-span-2">
                             <x-input-label for="technical_background" value="Technical Background" />
@@ -149,11 +151,6 @@
                                     <option value="{{ $option }}" @selected(strtoupper((string) $tb) === $option)>{{ $option }}</option>
                                 @endforeach
                             </select>
-                        </div>
-
-                        <div>
-                            <x-input-label for="years_of_experience" value="Years of Experience" />
-                            <x-text-input id="years_of_experience" type="number" min="0" max="60" name="years_of_experience" class="mt-1 block w-full" value="{{ old('years_of_experience', $employee->years_of_experience) }}" />
                         </div>
                     </div>
 

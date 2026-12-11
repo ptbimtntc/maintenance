@@ -52,8 +52,8 @@ class Employee extends Model
     public const TECHNICAL_BACKGROUNDS = ['ELECTRIC', 'MECHANIC'];
 
     public const SELF_SERVICE_FIELDS = [
-        'preferred_name', 'photo_path', 'gender', 'date_of_birth', 'email', 'phone',
-        'education', 'technical_background', 'years_of_experience',
+        'photo_path', 'gender', 'date_of_birth', 'date_joined', 'email', 'phone',
+        'technical_background', 'education', // education: apprentices only
     ];
 
     protected static function booted(): void
@@ -136,6 +136,14 @@ class Employee extends Model
         ])->save();
 
         return $token;
+    }
+
+    public function isApprentice(): bool
+    {
+        $type = $this->employmentType;
+
+        return $type !== null
+            && (strtoupper((string) $type->code) === 'APPR' || strcasecmp(trim((string) $type->name), 'Apprentice') === 0);
     }
 
     public function onboardingLinkIsActive(): bool
