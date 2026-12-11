@@ -159,7 +159,7 @@ Tugas yang ditugaskan kepada Anda muncul di bagian tugas Anda dan memicu notifik
 <!-- only:shift-comm -->
 ### Shift Comm
 Catatan komunikasi antar-shift (serah terima).
-1. Buka **Task → Shift Comm** → tambah entri baru.
+1. Buka **Task → Shift Comm** → tambah entri baru. Saat mengisi **Machine No.**, isian lainnya (Problem, Progress, Construction, Length, Remark) otomatis terisi dari entri terakhir mesin tersebut sebagai nilai awal — silakan ubah bila perlu. Isian yang sudah Anda ketik sendiri tidak ditimpa. Date, Shift, Team, serta pertanyaan Torsion Shaft (dan Estafet Torsion Shaft) tidak ikut disalin dan harus diisi sendiri.
 2. Pilih **tim**, **tanggal**, dan **shift**. Tanggal dan shift menjadi bagian dari ID entri sehingga **tidak bisa diubah** setelah dibuat.
 3. Masukkan **Machine No.**; kolom **Machine Type** di sampingnya akan terisi otomatis secara read-only berdasarkan nomor/tipe mesin (dapat memilih saran mesin yang tersedia).
 4. Isi status dan catatan, lalu simpan.
@@ -565,6 +565,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | New Shift Comm: setelah Machine No. diisi, isian lain otomatis terisi dari entri terakhir mesin tersebut (isian yang sudah diketik tidak ditimpa; pertanyaan Torsion Shaft tetap kosong). |
 | 2026-12-11 | Shift Comm: tampilan tabel diperbarui — kolom Actions berisi ikon View/Edit/Delete, kolom Machine menggabungkan No. Mesin + tipe, Torsion Shaft berupa label berwarna. |
 | 2026-12-11 | Shift Comm: tabel daftar di layar komputer kini muat selebar layar tanpa geser kiri-kanan; Date dan Shift digabung dalam satu kolom, teks Problem panjang dipotong 2 baris (arahkan kursor untuk melihat lengkap). |
 | 2026-12-10 | Shift Comm: tombol **Delete** kini muncul di setiap baris untuk pembuat entri selama batas waktu hapus (default 24 jam, diatur di Master Data → Shift Comm Parameters); Administrator tetap selalu bisa menghapus. |

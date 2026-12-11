@@ -79,6 +79,32 @@ $input = 'mt-1 block w-full rounded-md border-neutral-300 text-sm';
                         }
                     } catch (e) {}
                     this.machineType = '';
+                },
+                prefillEnabled: @js(! $isEdit),
+                prefilled: {},
+                prefillNo: null,
+                {{-- New entry only: copy the other fields from this machine's most recent entry. A field is only overwritten while it is empty or still holds the previous pre-fill, so the user's own typing is never lost. --}}
+                async prefillFromLast() {
+                    const val = (this.machineNo || '').trim().toUpperCase();
+                    if (!this.prefillEnabled || !val || val === this.prefillNo) return;
+                    this.prefillNo = val;
+                    let last = null;
+                    try {
+                        const res = await fetch(`{{ route('shift-comm.machine-lookup') }}?prefill=1&no=${encodeURIComponent(val)}`);
+                        if (res.ok) last = (await res.json()).last;
+                    } catch (e) { return; }
+                    const form = this.$root.closest('form');
+                    {{-- The Torsion Shaft question (and its relay status) is left blank on purpose: the user must answer it fresh each time. --}}
+                    const fields = ['problem', 'progress', 'construction', 'length_m', 'remark'];
+                    for (const name of fields) {
+                        const next = last && last[name] !== null && last[name] !== undefined ? String(last[name]) : '';
+                        const el = form.querySelector(`[name=${name}]`);
+                        if (!el) continue;
+                        if (el.value !== '' && el.value !== (this.prefilled[name] ?? '')) continue;
+                        el.value = next;
+                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                        this.prefilled[name] = next;
+                    }
                 }
             }" x-init="if (!machineType && machineNo) updateType()" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -87,8 +113,8 @@ $input = 'mt-1 block w-full rounded-md border-neutral-300 text-sm';
                            list="machine-suggestions" autocomplete="off"
                            x-model="machineNo"
                            @input="updateType()"
-                           @change="updateType()"
-                           @blur="updateType()"
+                           @change="updateType(); prefillFromLast()"
+                           @blur="updateType(); prefillFromLast()"
                            value="{{ $value('machine_no') }}"
                            class="{{ $input }}">
                     <datalist id="machine-suggestions">

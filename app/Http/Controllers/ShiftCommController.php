@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ExportsSpreadsheet;
+use App\Concerns\FiltersByMultipleIds;
 use App\Models\Machine;
 use App\Models\ShiftComm;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,15 +14,16 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ShiftCommController extends Controller
 {
     use ExportsSpreadsheet;
-    use \App\Concerns\FiltersByMultipleIds;
+    use FiltersByMultipleIds;
 
     /**
-     * @return array{0: \Illuminate\Database\Eloquent\Builder, 1: array}
+     * @return array{0: Builder, 1: array}
      */
     private function filteredShiftComms(Request $request): array
     {
@@ -136,6 +139,7 @@ class ShiftCommController extends Controller
                     return $idx;
                 }
             }
+
             return null;
         };
 
@@ -164,8 +168,9 @@ class ShiftCommController extends Controller
             }
             if (is_numeric($value)) {
                 try {
-                    return Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value));
-                } catch (\Throwable) {}
+                    return Carbon::instance(Date::excelToDateTimeObject($value));
+                } catch (\Throwable) {
+                }
             }
             try {
                 return Carbon::parse($value);
@@ -177,32 +182,53 @@ class ShiftCommController extends Controller
         $parseShift = function ($value): int {
             if (is_numeric($value)) {
                 $int = (int) $value;
+
                 return in_array($int, [1, 2, 3], true) ? $int : 1;
             }
             $str = strtolower(trim((string) $value));
-            if (str_contains($str, '1')) return 1;
-            if (str_contains($str, '2')) return 2;
-            if (str_contains($str, '3')) return 3;
+            if (str_contains($str, '1')) {
+                return 1;
+            }
+            if (str_contains($str, '2')) {
+                return 2;
+            }
+            if (str_contains($str, '3')) {
+                return 3;
+            }
+
             return 1;
         };
 
         $parseTeam = function ($value): string {
             $val = strtoupper(trim((string) $value));
+
             return in_array($val, ShiftComm::TEAMS, true) ? $val : 'A';
         };
 
         $parseTorsion = function ($value): bool {
-            if ($value === null || $value === '') return false;
+            if ($value === null || $value === '') {
+                return false;
+            }
             $v = strtolower(trim((string) $value));
+
             return in_array($v, ['1', 'ya', 'yes', 'true', 'y'], true);
         };
 
         $parseRelay = function ($value): ?string {
-            if ($value === null || $value === '') return null;
+            if ($value === null || $value === '') {
+                return null;
+            }
             $v = strtolower(trim((string) $value));
-            if (str_contains($v, 'belum') || $v === 'not_started') return 'not_started';
-            if (str_contains($v, 'sedang') || $v === 'in_progress') return 'in_progress';
-            if (str_contains($v, 'estafet') || str_contains($v, 'next') || $v === 'next_shift') return 'next_shift';
+            if (str_contains($v, 'belum') || $v === 'not_started') {
+                return 'not_started';
+            }
+            if (str_contains($v, 'sedang') || $v === 'in_progress') {
+                return 'in_progress';
+            }
+            if (str_contains($v, 'estafet') || str_contains($v, 'next') || $v === 'next_shift') {
+                return 'next_shift';
+            }
+
             return in_array($v, array_keys(ShiftComm::TORSION_RELAY_STATUSES), true) ? $v : null;
         };
 
@@ -221,11 +247,13 @@ class ShiftCommController extends Controller
 
             if ($machineNo === '') {
                 $errors[] = "Baris {$rowNum}: Nomor mesin wajib diisi.";
+
                 continue;
             }
 
             if ($problem === '') {
                 $errors[] = "Baris {$rowNum}: Problem wajib diisi.";
+
                 continue;
             }
 
@@ -333,9 +361,24 @@ class ShiftCommController extends Controller
         $machineNo = $request->string('no')->toString();
         $type = ShiftComm::lookupMachineType($machineNo);
 
+        $last = null;
+        if ($request->boolean('prefill') && trim($machineNo) !== '') {
+            $last = ShiftComm::where('machine_no', trim($machineNo))
+                ->latest('created_at')->latest('id')
+                ->first(['problem', 'progress', 'construction', 'length_m', 'remark']);
+        }
+
         return response()->json([
             'machine_no' => $machineNo,
             'machine_type' => $type,
+            // Most recent entry for this machine, used to pre-fill a new Shift Comm.
+            'last' => $last ? [
+                'problem' => $last->problem,
+                'progress' => $last->progress,
+                'construction' => $last->construction,
+                'length_m' => $last->length_m,
+                'remark' => $last->remark,
+            ] : null,
         ]);
     }
 

@@ -131,6 +131,19 @@ class ShiftCommTest extends TestCase
         $this->assertDatabaseMissing('shift_comms', ['id' => $comm->id]);
     }
 
+    public function test_machine_lookup_returns_last_entry_for_prefill(): void
+    {
+        $user = $this->staff();
+        $this->actingAs($user)->post(route('shift-comm.store'), $this->payload(['machine_no' => 'PF-01', 'problem' => 'Lama']));
+        $this->travel(1)->minutes();
+        $this->actingAs($user)->post(route('shift-comm.store'), $this->payload(['machine_no' => 'PF-01', 'problem' => 'Terbaru']));
+
+        $this->actingAs($user)->getJson(route('shift-comm.machine-lookup', ['no' => 'PF-01', 'prefill' => 1]))
+            ->assertOk()->assertJsonPath('last.problem', 'Terbaru');
+        $this->actingAs($user)->getJson(route('shift-comm.machine-lookup', ['no' => 'NONE-99', 'prefill' => 1]))
+            ->assertOk()->assertJsonPath('last', null);
+    }
+
     public function test_construction_suggestions_come_from_history(): void
     {
         $user = $this->staff();
