@@ -356,6 +356,16 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageUsers->value
     ->name('audit-logs.index');
 
 Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageUsers->value])
+    ->prefix('email-logs')
+    ->name('email-logs.')
+    ->group(function () {
+        Route::get('/', [\App\Http\Controllers\EmailLogController::class, 'index'])->name('index');
+        Route::get('/{emailLog}', [\App\Http\Controllers\EmailLogController::class, 'show'])->name('show');
+        Route::get('/{emailLog}/body', [\App\Http\Controllers\EmailLogController::class, 'body'])->name('body');
+        Route::post('/{emailLog}/resend', [\App\Http\Controllers\EmailLogController::class, 'resend'])->name('resend');
+    });
+
+Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageUsers->value])
     ->prefix('admin/users')
     ->name('admin.users.')
     ->group(function () {

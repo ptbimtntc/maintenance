@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\MenuKey;
 use App\Models\User;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every outgoing email is recorded for the admin Email Log page.
+        Event::listen(\Illuminate\Mail\Events\MessageSending::class, [\App\Listeners\RecordEmailLog::class, 'sending']);
+        Event::listen(\Illuminate\Mail\Events\MessageSent::class, [\App\Listeners\RecordEmailLog::class, 'sent']);
+        Event::listen(\Illuminate\Queue\Events\JobProcessing::class, [\App\Listeners\RecordEmailLog::class, 'jobProcessing']);
+        Event::listen(\Illuminate\Queue\Events\JobExceptionOccurred::class, [\App\Listeners\RecordEmailLog::class, 'jobFailed']);
+
         // Dev port-forwarding proxies (e.g. GitHub Codespaces) rewrite the
         // Host header to the local upstream address before it reaches PHP's
         // built-in server, which would otherwise make Laravel generate

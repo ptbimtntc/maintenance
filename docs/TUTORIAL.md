@@ -103,7 +103,7 @@ Klik lonceng untuk melihat notifikasi, lalu klik salah satu untuk langsung menuj
 
 | Role | Cakupan data karyawan | Garis besar kemampuan |
 |---|---|---|
-| **Administrator** | Semua | Semua fitur, termasuk User Management, Roles, Settings, Audit Log |
+| **Administrator** | Semua | Semua fitur, termasuk User Management, Roles, Settings, Audit Log, Email Log |
 | **People Development** (HR) | Semua | Melihat seluruh karyawan; mengelola training, sertifikat, dll. sesuai izin |
 | **Maintenance Manager** | Diri sendiri + bawahan langsung | Mengelola job description, skill, training, development plan, safety, melihat laporan |
 | **Maintenance Supervisor** | Diri sendiri + bawahan langsung | Melihat tim, mencatat overtime tim, menilai kompetensi sesuai izin |
@@ -539,6 +539,16 @@ Pengaturan aplikasi, saat ini:
 Catatan perubahan yang tidak bisa dihapus: siapa membuat/mengubah/menghapus data, kapan, dan field apa yang berubah. Mencakup karyawan, sertifikat, penilaian skill, job description, training record, dan development plan.
 <!-- /only -->
 
+<!-- only:admin -->
+### Email Log *(Administrator)*
+Daftar semua email yang dikirim aplikasi (notifikasi otomatis, pengingat sertifikat/training/project, digest supervisor, laporan, berita, LOTOTO, dll.) untuk memantau dan memperbaiki pengiriman.
+- Tabel menampilkan **waktu, penerima (To/CC/BCC), subjek, jenis email, dan status**: *Terkirim*, *Gagal* (beserta pesan error), atau *Belum terkonfirmasi* (email tidak pernah dikonfirmasi terkirim, mis. karena koneksi SMTP bermasalah). Di atas tabel ada ringkasan jumlah tiap status 30 hari terakhir.
+- Filter: kotak **cari penerima/subjek**, status, jenis email, dan rentang tanggal.
+- **Detail** menampilkan pengirim, penerima, waktu dibuat & terkirim, siapa yang memicu (atau *Sistem* untuk email terjadwal), nama lampiran, error, serta **isi email** persis seperti yang diterima.
+- **Kirim ulang** (di halaman Detail): kosongkan kolom alamat untuk mengirim ulang ke penerima asli, atau isi alamat yang benar (pisahkan dengan koma) bila alamat sebelumnya salah. Subjek dan isi sama dengan aslinya; lampiran tidak ikut dikirim ulang. Hasil kirim ulang tercatat sebagai entri baru yang terhubung ke email asli.
+- Bila isi email perlu diubah (salah teks/template), laporkan ke developer — halaman ini hanya untuk memantau dan mengirim ulang.
+<!-- /only -->
+
 ---
 <!-- /only -->
 <!-- only:admin -->
@@ -614,6 +624,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-11 | Menu baru **Email Log** (Administrator, di grup Insights & System): memantau semua email yang dikirim aplikasi — penerima, waktu, subjek, isi, status/error — dengan filter dan tombol **Kirim ulang** (bisa ke alamat yang dikoreksi). |
 | 2026-12-11 | Sidebar: membuka satu grup menu kini otomatis menutup grup lainnya (hanya satu grup terbuka). |
 | 2026-12-11 | User Management: tombol Manage/Delete di tabel diganti ikon; **Reset Password** Administrator kini satu klik mengembalikan password ke NIK dan pengguna wajib menggantinya saat login berikutnya. |
 | 2026-12-11 | Form lengkapi profil: Preferred Name, Education, dan Years of Experience dihapus; ditambah **Date Joined**; Education tetap ada khusus karyawan Apprentice. |
