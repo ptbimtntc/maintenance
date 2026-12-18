@@ -166,7 +166,7 @@ class OrganizationChartController extends Controller
 
         // "Gallery" (default): one team at a time as a 3D photo stack, drilled
         // into via ?leader=; "Chart": the full collapsible tree below.
-        $view = $request->query('view') === 'chart' ? 'chart' : 'gallery';
+        $view = in_array($request->query('view'), ['chart', 'wall'], true) ? $request->query('view') : 'gallery';
         $gallery = $view === 'gallery'
             ? $this->galleryTeam($request, $employees, $roots, $childrenByParent, $highlightIds, filled($search))
             : null;
@@ -174,6 +174,7 @@ class OrganizationChartController extends Controller
         return view('organization-chart.index', [
             'view' => $view,
             'gallery' => $gallery,
+            'wallTeams' => $view === 'wall' ? $this->wallTeams($roots, $childrenByParent) : collect(),
             'roots' => $roots,
             'childrenByParent' => $childrenByParent,
             'filters' => $filters,
@@ -191,6 +192,38 @@ class OrganizationChartController extends Controller
             'positions' => Position::where('is_active', true)->orderBy('title')->get(),
             'shifts' => Shift::where('is_active', true)->orderBy('name')->get(),
         ]);
+    }
+
+    /**
+     * Wall (TV) view: every team in the visible tree, top-down (depth
+     * first, as the chart reads), each as [leader, members]. Capped
+     * walk depth guards against a circular supervisor_id.
+     *
+     * @return Collection<int, array{leader: Employee, members: Collection}>
+     */
+    private function wallTeams(Collection $roots, Collection $childrenByParent): Collection
+    {
+        $teams = collect();
+        $seen = [];
+
+        $walk = function (Employee $leader, int $depth) use (&$walk, $teams, $childrenByParent, &$seen) {
+            if ($depth > 20 || isset($seen[$leader->id])) {
+                return;
+            }
+
+            $seen[$leader->id] = true;
+            $members = $childrenByParent->get($leader->id, collect())->sortBy('full_name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+            if ($members->isNotEmpty()) {
+                $teams->push(['leader' => $leader, 'members' => $members]);
+            }
+
+            $members->each(fn (Employee $member) => $walk($member, $depth + 1));
+        };
+
+        $roots->each(fn (Employee $root) => $walk($root, 0));
+
+        return $teams;
     }
 
     /**

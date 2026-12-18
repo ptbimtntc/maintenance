@@ -45,9 +45,20 @@ class User extends Authenticatable
      */
     public function photoUrl(): ?string
     {
-        $path = $this->photo_path ?: $this->employee?->photo_path;
+        $path = $this->photoPath();
 
-        return $path ? Storage::disk('public')->url($path) : null;
+        // Streamed by the app (no public/storage link needed on the server).
+        return $path ? route('profile.photo', ['v' => substr(md5($path), 0, 8)]) : null;
+    }
+
+    /** Stored path of the account photo, else the linked employee's photo; only if the file exists. */
+    public function photoPath(): ?string
+    {
+        if ($this->photo_path && Storage::disk('public')->exists($this->photo_path)) {
+            return $this->photo_path;
+        }
+
+        return $this->employee ? \App\Support\LototoEmployeePhoto::path($this->employee) : null;
     }
 
     public function employee(): HasOne

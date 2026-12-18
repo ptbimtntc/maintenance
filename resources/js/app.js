@@ -30,6 +30,10 @@ if (document.querySelector('[data-org-viewer]')) {
     import('./org-chart');
 }
 
+if (document.querySelector('[data-org-wall]')) {
+    import('./org-wall');
+}
+
 if (document.getElementById('task-board')) {
     import('./task-board');
 }

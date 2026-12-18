@@ -63,6 +63,19 @@ class ProfileTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
+    public function test_profile_shows_linked_employee_photo_streamed_by_the_app(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('employee-photos/me.png', 'png-bytes');
+        $user = User::factory()->create();
+        \App\Models\Employee::factory()->create(['user_id' => $user->id, 'photo_path' => 'employee-photos/me.png']);
+
+        $url = $user->refresh()->photoUrl();
+        $this->assertStringContainsString('/profile/photo', $url);
+        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('/profile/photo', false);
+        $this->actingAs($user)->get($url)->assertOk();
+    }
+
     public function test_profile_photo_can_be_uploaded_replaced_and_removed(): void
     {
         Storage::fake('public');

@@ -25,7 +25,7 @@
                 </template>
                 <template x-if="! preview">
                     <div>
-                        @if ($user->photoUrl())
+                        @if ($user->photo_path)
                             <img src="{{ $user->photoUrl() }}" alt="{{ __('Current photo') }}" class="h-16 w-16 rounded-full object-cover">
                         @else
                             <span class="flex h-16 w-16 items-center justify-center rounded-full bg-neutral-700 text-lg font-semibold text-white">
@@ -41,7 +41,7 @@
             <p class="mt-1 text-xs text-neutral-500">{{ __('JPG, PNG, or WebP, max 2 MB.') }}</p>
             <x-input-error class="mt-2" :messages="$errors->get('photo')" />
 
-            @if ($user->photoUrl())
+            @if ($user->photo_path)
                 <label class="mt-2 inline-flex items-center gap-2 text-sm text-neutral-600">
                     <input type="checkbox" name="remove_photo" value="1" class="rounded border-neutral-300">
                     {{ __('Remove current photo') }}

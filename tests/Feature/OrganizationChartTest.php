@@ -98,6 +98,25 @@ class OrganizationChartTest extends TestCase
             ->assertSee('Up one level');
     }
 
+    public function test_wall_view_lists_every_team_top_down(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleName::Administrator->value);
+
+        $ceo = Employee::factory()->create(['employment_status_id' => $this->active->id, 'full_name' => 'Top Boss', 'supervisor_id' => null]);
+        $manager = Employee::factory()->create(['employment_status_id' => $this->active->id, 'full_name' => 'Middle Manager', 'supervisor_id' => $ceo->id]);
+        Employee::factory()->create(['employment_status_id' => $this->active->id, 'full_name' => 'Bottom Staff', 'supervisor_id' => $manager->id]);
+
+        $this->actingAs($admin)->get(route('organization-chart.index', ['applied' => 1, 'view' => 'wall']))
+            ->assertOk()
+            ->assertViewHas('view', 'wall')
+            ->assertViewHas('wallTeams', fn ($teams) => $teams->map(fn ($team) => $team['leader']->id)->all() === [$ceo->id, $manager->id])
+            ->assertSee('data-org-wall', false)
+            ->assertSee('TV mode')
+            ->assertSee('Bottom Staff')
+            ->assertSee('name="view" value="wall"', false);
+    }
+
     public function test_gallery_ignores_a_leader_outside_what_the_viewer_may_see(): void
     {
         $supervisorUser = User::factory()->create();

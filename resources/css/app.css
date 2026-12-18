@@ -4,6 +4,7 @@
 @import './ui-polish.css';
 @import './employee-gallery.css';
 @import './org-chart.css';
+@import './org-wall.css';
 @import './lototo-history.css';
 
 @tailwind base;

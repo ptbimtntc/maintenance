@@ -51,6 +51,15 @@ class ProfileController extends Controller
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
 
+    /** The signed-in user's photo (account photo, else linked employee photo). */
+    public function photo(Request $request)
+    {
+        $path = $request->user()->photoPath();
+        abort_if($path === null, 404);
+
+        return Storage::disk('public')->response($path, null, ['Cache-Control' => 'private, max-age=86400']);
+    }
+
     private function deletePhoto(?string $path): void
     {
         if ($path) {

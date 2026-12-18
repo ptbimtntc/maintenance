@@ -10,14 +10,14 @@
     @php
         // Links keep the current filters (applied=1 so the defaults aren't re-applied).
         $baseQuery = array_merge($filters, ['applied' => 1]);
-        $viewUrl = fn (string $target) => route('organization-chart.index', $baseQuery + ['view' => $target === 'chart' ? 'chart' : 'gallery']);
+        $viewUrl = fn (string $target) => route('organization-chart.index', $baseQuery + ['view' => in_array($target, ['chart', 'wall'], true) ? $target : 'gallery']);
     @endphp
 
     <div class="space-y-4">
         <div class="page-toolbar flex flex-wrap items-center gap-3">
             {{-- Gallery (default) / Chart switch; keeps the current filters. --}}
             <div class="inline-flex rounded-lg border border-neutral-200 bg-white p-0.5 shadow-sm" role="group" aria-label="Choose view">
-                @foreach (['gallery' => ['Gallery', 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z'], 'chart' => ['Chart', 'M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M12 7.5v3m0 0h-3.75v3M12 10.5h3.75v3M9.75 7.5h4.5v-3h-4.5v3zM6.75 16.5h3v-3h-3v3zm7.5 0h3v-3h-3v3z']] as $key => [$label, $icon])
+                @foreach (['gallery' => ['Gallery', 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z'], 'chart' => ['Chart', 'M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M12 7.5v3m0 0h-3.75v3M12 10.5h3.75v3M9.75 7.5h4.5v-3h-4.5v3zM6.75 16.5h3v-3h-3v3zm7.5 0h3v-3h-3v3z'], 'wall' => ['Wall', 'M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125z']] as $key => [$label, $icon])
                     <a href="{{ $viewUrl($key) }}"
                        @if ($view === $key) aria-current="page" @endif
                        @class([
@@ -39,8 +39,8 @@
                        class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 sm:col-span-2 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
 
                 <input type="hidden" name="applied" value="1" />
-                @if ($view === 'chart')
-                    <input type="hidden" name="view" value="chart" />
+                @if ($view !== 'gallery')
+                    <input type="hidden" name="view" value="{{ $view }}" />
                 @endif
 
                 <x-multi-select-filter name="business_unit_id" label="All Business Units"
@@ -66,13 +66,15 @@
 
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('organization-chart.index', ['reset' => 1] + ($view === 'chart' ? ['view' => 'chart'] : [])) }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('organization-chart.index', ['reset' => 1] + ($view !== 'gallery' ? ['view' => $view] : [])) }}">Reset</x-button>
                 </div>
             </form>
         </x-floating-filter>
 
         @if ($view === 'gallery')
             @include('organization-chart._gallery')
+        @elseif ($view === 'wall')
+            @include('organization-chart._wall')
         @else
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-neutral-200 bg-white p-4 text-sm shadow-md">
             <span class="font-medium text-neutral-700">Legend:</span>
