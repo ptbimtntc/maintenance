@@ -40,12 +40,14 @@ class User extends Authenticatable
     }
 
     /**
-     * Public URL of the account photo, or null when none was uploaded
-     * (the UI then falls back to the name initials).
+     * Public URL of the account photo; falls back to the linked employee's
+     * photo, or null (the UI then shows the name initials).
      */
     public function photoUrl(): ?string
     {
-        return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
+        $path = $this->photo_path ?: $this->employee?->photo_path;
+
+        return $path ? Storage::disk('public')->url($path) : null;
     }
 
     public function employee(): HasOne

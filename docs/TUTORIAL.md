@@ -44,7 +44,7 @@ Akun yang dibuat dengan password awal akan langsung diarahkan ke halaman **Chang
 <!-- only:not-guest -->
 ### Profile
 Buka dari menu pengguna di pojok kanan atas.
-- **Informasi profil** — nama, email, dan **foto**. Pilih file JPG/PNG/WebP (maks. 2 MB), lalu **Save**. Centang *Remove current photo* untuk menghapus foto. Foto tampil di menu pengguna pojok kanan atas; tanpa foto, yang tampil adalah inisial nama.
+- **Informasi profil** — nama, email, dan **foto**. Pilih file JPG/PNG/WebP (maks. 2 MB), lalu **Save**. Centang *Remove current photo* untuk menghapus foto. Foto tampil di menu pengguna pojok kanan atas; bila foto akun belum diunggah, yang dipakai adalah foto data Employee yang terhubung ke akun Anda; tanpa keduanya, yang tampil adalah inisial nama.
 <!-- /only -->
 
 <!-- only:not-guest -->
@@ -639,6 +639,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Profil: bila foto akun belum diunggah, foto dari data Employee yang terhubung otomatis dipakai di Profile dan menu pengguna. |
 | 2026-12-18 | Organization Chart (Gallery): strip **Sub-teams** dengan intip anggota, legenda yang bisa diklik untuk menyorot Blue Collar/White Collar/Internship/Mechanic/Electric, dan keterangan hover kini memuat shift dan masa kerja. |
 | 2026-12-18 | Filter tambahan di Organization Chart, Skill Matrix, Competency Gap Analysis, Training Programs/Calendar/Records, Certificates, Recertification, Development Plans, Overtime, Job Descriptions, Assessment History, User Management, dan Audit Log (lihat bagian masing-masing). |
 | 2026-12-18 | **Tombol filter melayang** dan **filter diingat** diterapkan di semua halaman daftar yang punya filter (kecuali Shift Comm); isi halaman memberi ruang di sisi tombol agar tombol tidak menutupi tombol halaman. |
