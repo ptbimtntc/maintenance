@@ -82,7 +82,12 @@ class OrganizationChartTest extends TestCase
             ->assertSee('Team of')
             ->assertSee('Team 1')
             ->assertSee('leader='.$manager->id, false)
-            ->assertDontSee('Bottom Staff');
+            // The manager's sub-team is previewed above the gallery, but
+            // their report is not a card of this team.
+            ->assertSee('Sub-teams (1)')
+            ->assertSee('title="Bottom Staff"', false)
+            ->assertDontSee('data-name="Bottom Staff"', false)
+            ->assertSee('data-gallery-focus-group="org-gallery"', false);
 
         // Opening the manager's team shows their report, with the reporting line above.
         $this->actingAs($admin)->get(route('organization-chart.index', ['applied' => 1, 'leader' => $manager->id]))

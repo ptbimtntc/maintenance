@@ -56,12 +56,12 @@ class OrganizationChartController extends Controller
         $employees = Employee::query()
             ->visibleTo($user)
             ->whereHas('employmentStatus', fn ($q) => $q->where('code', 'ACTIVE'))
-            ->with(['skillPosition', 'position'])
+            ->with(['skillPosition', 'position', 'shift'])
             ->orderBy('full_name')
             ->get();
 
         if ($user->hasPermissionTo(PermissionName::ViewAllEmployees->value)) {
-            $plantManager = Employee::plantManager()?->load(['skillPosition', 'position']);
+            $plantManager = Employee::plantManager()?->load(['skillPosition', 'position', 'shift']);
 
             if ($plantManager) {
                 $employees = $employees->prepend($plantManager);
@@ -286,7 +286,7 @@ class OrganizationChartController extends Controller
         }
 
         return Employee::withoutGlobalScope(ExcludePlantManagerScope::class)
-            ->with(['skillPosition', 'position'])
+            ->with(['skillPosition', 'position', 'shift'])
             ->find($employee->supervisor_id);
     }
 

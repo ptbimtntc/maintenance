@@ -94,6 +94,7 @@ function initGallery(section) {
         name: section.querySelector('[data-gallery-name]'),
         nik: section.querySelector('[data-gallery-nik]'),
         position: section.querySelector('[data-gallery-position]'),
+        detail: section.querySelector('[data-gallery-detail]'),
         current: section.querySelector('[data-gallery-current]'),
         bar: section.querySelector('[data-gallery-bar]'),
     };
@@ -112,6 +113,7 @@ function initGallery(section) {
     const introStart = performance.now();
     const visible = new Set();
     let selectedAt = null; // stack position when a card was enlarged
+    let hovered = null; // card under the cursor: the caption describes it
 
     function measure() {
         const style = getComputedStyle(section);
@@ -233,17 +235,32 @@ function initGallery(section) {
         caption.bar.style.transform = `scaleX(${last ? current / last : 1})`;
         hint?.classList.toggle('is-hidden', current > 0.3);
 
-        if (index === shownIndex) {
+        const shown = hovered ? Number(hovered.dataset.index) : index;
+
+        if (shown === shownIndex) {
             return;
         }
 
-        shownIndex = index;
-        const card = cards[index].dataset;
+        shownIndex = shown;
+        const card = cards[shown].dataset;
         caption.name.textContent = card.name;
         caption.nik.textContent = card.nik;
         caption.position.textContent = card.position ? `· ${card.position}` : '';
-        caption.current.textContent = pad(index + 1);
+        if (caption.detail) caption.detail.textContent = card.detail ?? '';
+        caption.current.textContent = pad(shown + 1);
     }
+
+    // Hovering any card (also one further back in the stack) previews it in the caption.
+    section.addEventListener('pointerover', (event) => {
+        const card = event.target.closest('[data-gallery-card]');
+        if (card === hovered) return;
+        hovered = card;
+        updateCaption();
+    });
+    section.addEventListener('pointerleave', () => {
+        hovered = null;
+        updateCaption();
+    });
 
     function schedule() {
         readTarget();
@@ -278,3 +295,30 @@ function initGallery(section) {
 }
 
 document.querySelectorAll('[data-people-gallery]').forEach(initGallery);
+
+// Legend focus buttons (Organization Chart): [data-gallery-focus="category:bc"]
+// or "trade:m" dims every card of the gallery named by aria-controls that
+// doesn't match; the pressed button again (or "all") clears it.
+document.querySelectorAll('[data-gallery-focus-group]').forEach((group) => {
+    const gallery = document.getElementById(group.dataset.galleryFocusGroup);
+    const buttons = [...group.querySelectorAll('[data-gallery-focus]')];
+
+    if (! gallery) {
+        group.hidden = true;
+        return;
+    }
+
+    const apply = (focus) => {
+        const [key, value] = focus ? focus.split(':') : [];
+
+        buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.galleryFocus === (focus ?? ''))));
+        gallery.querySelectorAll('[data-gallery-card]').forEach((card) => {
+            card.classList.toggle('is-dimmed', Boolean(focus) && card.dataset[key] !== value);
+        });
+    };
+
+    buttons.forEach((button) => button.addEventListener('click', () => {
+        const focus = button.dataset.galleryFocus;
+        apply(focus && button.getAttribute('aria-pressed') !== 'true' ? focus : null);
+    }));
+});

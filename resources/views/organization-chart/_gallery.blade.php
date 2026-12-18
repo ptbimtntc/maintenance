@@ -21,6 +21,25 @@
     };
     $cardUrl = fn ($employee) => $teamSizes->has($employee->id) ? $teamUrl($employee) : $profileUrl($employee);
     $roleOf = fn ($employee) => $employee->skillPosition?->name ?? $employee->position?->title;
+    // Hover preview line: shift and length of service.
+    $detailOf = function ($employee) {
+        $years = $employee->date_joined ? (int) $employee->date_joined->diffInYears(now()) : null;
+
+        return collect([
+            $employee->shift?->name ? 'Shift '.$employee->shift->name : null,
+            $employee->date_joined ? 'Joined '.$employee->date_joined->format('M Y').' ('.($years < 1 ? '< 1 yr' : $years.' '.Str::plural('yr', $years)).')' : null,
+        ])->filter()->implode(' · ');
+    };
+    $initials = fn ($employee) => Str::of((string) $employee->full_name)->explode(' ')->filter()->map(fn ($p) => Str::upper(Str::substr($p, 0, 1)))->take(2)->implode('');
+    $subTeams = $gallery['search'] ? collect() : $gallery['members']->filter(fn ($employee) => $teamSizes->has($employee->id));
+    $members = $gallery['members'];
+    $focusCounts = [
+        'category:bc' => $members->where('workforce_category', 'BC')->count(),
+        'category:wcm' => $members->where('workforce_category', 'WCM')->count(),
+        'category:intern' => $members->where('workforce_category', 'INTERN')->count(),
+        'trade:m' => $members->filter(fn ($e) => $e->workforce_category === 'BC' && $e->technicalTrade() === 'M')->count(),
+        'trade:e' => $members->filter(fn ($e) => $e->workforce_category === 'BC' && $e->technicalTrade() === 'E')->count(),
+    ];
     $hasTopLevel = $roots->count() > 1;
     $upUrl = match (true) {
         $leader === null => null,
@@ -111,11 +130,66 @@
     </div>
 @endif
 
-<div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-neutral-500">
-    <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-4 rounded-full bg-accent-600"></span>Blue Collar</span>
-    <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-4 rounded-full bg-neutral-400"></span>White Collar Mgmt</span>
-    <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-4 rounded-full bg-pink-500"></span>Internship</span>
-    <span class="inline-flex items-center gap-1.5"><span class="rounded-full bg-brand-600 px-1.5 py-px text-[10px] font-bold text-white">Team n</span>click to open their team</span>
+{{-- Sub-teams: who leads a team here, with a peek at its members --}}
+@if ($subTeams->isNotEmpty())
+    <section aria-label="Sub-teams" class="space-y-2">
+        <h3 class="px-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Sub-teams ({{ $subTeams->count() }})</h3>
+        <div class="flex gap-3 overflow-x-auto pb-2">
+            @foreach ($subTeams as $subLeader)
+                @php
+                    $subMembers = $childrenByParent->get($subLeader->id, collect());
+                    $peek = $subMembers->take(4);
+                    $rest = $subMembers->count() - $peek->count();
+                @endphp
+                <a href="{{ $teamUrl($subLeader) }}" class="group flex w-56 shrink-0 flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+                    <span class="min-w-0">
+                        <span class="block truncate text-sm font-semibold text-neutral-900 group-hover:text-brand-700">{{ $subLeader->full_name }}</span>
+                        <span class="block truncate text-xs text-neutral-500">{{ $roleOf($subLeader) ?: $subLeader->employee_number }}</span>
+                    </span>
+                    <span class="flex items-center justify-between gap-2">
+                        <span class="flex -space-x-2">
+                            @foreach ($peek as $member)
+                                @php $memberPhoto = \App\Support\LototoEmployeePhoto::url($member, 'employees.photo'); @endphp
+                                <span class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-brand-100 text-[10px] font-bold text-brand-700 ring-2 ring-white" title="{{ $member->full_name }}">
+                                    @if ($memberPhoto)
+                                        <img src="{{ $memberPhoto }}" alt="" loading="lazy" class="h-full w-full object-cover" onerror="this.remove()">
+                                    @else
+                                        {{ $initials($member) }}
+                                    @endif
+                                </span>
+                            @endforeach
+                            @if ($rest > 0)
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-[10px] font-semibold text-neutral-600 ring-2 ring-white">+{{ $rest }}</span>
+                            @endif
+                        </span>
+                        <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">Team {{ $teamSizes->get($subLeader->id) }}</span>
+                    </span>
+                </a>
+            @endforeach
+        </div>
+    </section>
+@endif
+
+{{-- Legend: each group is a button that highlights its cards in the gallery --}}
+<div class="flex flex-wrap items-center gap-2 px-1 text-xs text-neutral-600" data-gallery-focus-group="org-gallery" role="group" aria-label="Highlight in gallery">
+    @php
+        $focusButtons = [
+            'category:bc' => ['Blue Collar', 'bg-accent-600'],
+            'category:wcm' => ['White Collar Mgmt', 'bg-neutral-400'],
+            'category:intern' => ['Internship', 'bg-pink-500'],
+            'trade:m' => ['Mechanic', null],
+            'trade:e' => ['Electric', null],
+        ];
+    @endphp
+    @foreach ($focusButtons as $focus => [$label, $swatch])
+        @continue($focusCounts[$focus] === 0)
+        <button type="button" data-gallery-focus="{{ $focus }}" aria-pressed="false"
+                class="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 py-1 transition hover:border-brand-300 aria-pressed:border-brand-500 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
+            @if ($swatch)<span class="h-1.5 w-4 rounded-full {{ $swatch }}"></span>@endif
+            {{ $label }} <span class="font-semibold">{{ $focusCounts[$focus] }}</span>
+        </button>
+    @endforeach
+    <span class="inline-flex items-center gap-1.5 text-neutral-500"><span class="rounded-full bg-brand-600 px-1.5 py-px text-[10px] font-bold text-white">Team n</span>click to open their team</span>
 </div>
 
 <x-people-gallery
@@ -125,6 +199,7 @@
     :empty="$filtered ? 'No employees match your search or filters.' : 'No employees to show yet.'"
     :href="$cardUrl"
     :subtitle="$roleOf"
+    :detail="$detailOf"
     :team-sizes="$teamSizes"
     :highlight-ids="$gallery['search'] ? collect() : $highlightIds"
     stripe

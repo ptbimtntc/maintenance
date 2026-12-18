@@ -427,3 +427,18 @@
         transition: none;
     }
 }
+
+/* Extra caption line (shift, tenure) for the card under the cursor. */
+.employee-gallery__caption-detail {
+    margin-top: 0.1rem;
+    min-height: 1em;
+    font-size: 0.7rem;
+    color: #9a9287;
+}
+
+/* Legend focus: cards outside the chosen group fade back. */
+.employee-card.is-dimmed .employee-card__inner {
+    filter: grayscale(1) brightness(0.75);
+    opacity: 0.35;
+    transition: filter 0.25s, opacity 0.25s;
+}

@@ -274,9 +274,11 @@ Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat 
 
 **Gallery** (default) — menjelajah organisasi satu tim per halaman:
 - Di atas ada **kartu pemimpin** tim yang sedang dibuka (foto, nama, NIK, posisi, jumlah anggota langsung, dan jumlah Mechanic/Electric), beserta jalur atasannya (mis. *Organization › Manager › Supervisor*). Klik nama di jalur itu atau **Up one level** untuk naik.
-- Anggota tim tampil sebagai kartu foto 3D yang bergeser saat di-scroll. Arahkan kursor ke kartu untuk melihat **NIK, nama, dan posisi**.
+- Di bawahnya, strip **Sub-teams** menampilkan setiap anggota yang memimpin tim sendiri, lengkap dengan foto kecil beberapa anggotanya, sisa jumlahnya (mis. *+8*), dan lencana **Team n**. Klik kartunya untuk membuka tim tersebut.
+- Anggota tim tampil sebagai kartu foto 3D yang bergeser saat di-scroll. Arahkan kursor ke kartu mana pun (juga kartu di belakang tumpukan) untuk melihat **NIK, nama, posisi, shift, dan masa kerja** (bulan/tahun bergabung) di keterangan bawah.
 - Klik sekali untuk memperbesar kartu, klik lagi untuk membukanya. Kartu dengan lencana oranye **Team n** adalah orang yang memimpin tim sendiri — kartu ini **membuka timnya**. Kartu lain membuka profil karyawan; **Open profile** membuka profil pemimpin.
 - Garis warna di atas kartu: **biru** = Blue Collar, **abu-abu** = White Collar Management, **pink** = Internship.
+- Legenda di atas galeri berupa tombol berisi jumlah orang: **Blue Collar**, **White Collar Mgmt**, **Internship**, **Mechanic**, **Electric** (hanya kelompok yang ada di tim itu). Klik salah satu untuk **menyorot** kartu kelompok tersebut; kartu lain meredup. Klik lagi untuk mematikan sorotan.
 - Mencari nama/NIK menampilkan karyawan yang cocok sebagai galeri; **Clear search** untuk kembali.
 
 **Chart** — bagan pohon lengkap:
@@ -637,6 +639,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Organization Chart (Gallery): strip **Sub-teams** dengan intip anggota, legenda yang bisa diklik untuk menyorot Blue Collar/White Collar/Internship/Mechanic/Electric, dan keterangan hover kini memuat shift dan masa kerja. |
 | 2026-12-18 | Filter tambahan di Organization Chart, Skill Matrix, Competency Gap Analysis, Training Programs/Calendar/Records, Certificates, Recertification, Development Plans, Overtime, Job Descriptions, Assessment History, User Management, dan Audit Log (lihat bagian masing-masing). |
 | 2026-12-18 | **Tombol filter melayang** dan **filter diingat** diterapkan di semua halaman daftar yang punya filter (kecuali Shift Comm); isi halaman memberi ruang di sisi tombol agar tombol tidak menutupi tombol halaman. |
 | 2026-12-18 | Employees: filter baru **Department, Maintenance Area, Maintenance Team, Position, Skill Position, Workforce Category, Gender**. |

@@ -14,6 +14,7 @@
       empty        message when there is nobody to show
       href         fn (Employee): ?string  - card link (null = not a link)
       subtitle     fn (Employee): ?string  - position line in the caption / hover
+      detail       fn (Employee): ?string  - extra caption line for the card under the cursor (e.g. shift, tenure)
       teamSizes    id => direct-report count; shows a "Team n" badge on the card
       highlightIds ids to ring (search matches)
       stripe       show the workforce-category colour strip (BC / WCM / Intern)
@@ -25,6 +26,7 @@
     'empty' => 'No employees match your filters yet.',
     'href' => null,
     'subtitle' => null,
+    'detail' => null,
     'teamSizes' => collect(),
     'highlightIds' => collect(),
     'stripe' => false,
@@ -56,6 +58,8 @@
                         $tag = $link ? 'a' : 'div';
                         $position = $subtitle($employee);
                         $teamSize = (int) $teamSizes->get($employee->id, 0);
+                        $detailText = $detail ? $detail($employee) : null;
+                        $trade = $employee->workforce_category === 'BC' ? $employee->technicalTrade() : null;
                         $category = in_array($employee->workforce_category, ['BC', 'WCM', 'INTERN'], true) ? strtolower($employee->workforce_category) : null;
                     @endphp
                     <{{ $tag }} @if ($link) href="{{ $link }}" @else tabindex="0" @endif
@@ -65,6 +69,9 @@
                        data-name="{{ $employee->full_name }}"
                        data-nik="{{ $employee->employee_number }}"
                        data-position="{{ $position }}"
+                       data-detail="{{ $detailText }}"
+                       data-category="{{ $category }}"
+                       data-trade="{{ $trade ? strtolower($trade) : '' }}"
                        aria-label="{{ $employee->full_name }} ({{ $employee->employee_number }}){{ $teamSize ? ', team of '.$teamSize : '' }}">
                         <span class="employee-card__inner">
                             <span class="employee-card__initials" aria-hidden="true">{{ $initialsOf($employee) }}</span>
@@ -103,6 +110,7 @@
                         <span data-gallery-nik>{{ $first->employee_number }}</span>
                         <span data-gallery-position>{{ $subtitle($first) ? '· '.$subtitle($first) : '' }}</span>
                     </p>
+                    <p class="employee-gallery__caption-detail" data-gallery-detail>{{ $detail ? $detail($first) : '' }}</p>
                 </div>
                 <div class="employee-gallery__counter">
                     <span data-gallery-current>01</span><span class="opacity-40"> / {{ str_pad($employees->count(), 2, '0', STR_PAD_LEFT) }}</span>
