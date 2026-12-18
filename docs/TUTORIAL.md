@@ -270,7 +270,7 @@ Atasan dan bawahan dibaca dari isian **Supervisor** di data karyawan. Bila akun 
 
 <!-- only:organization-chart -->
 ### Organization Chart
-Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat tombol **Gallery | Chart** di kiri atas (filter tetap berlaku):
+Bagan organisasi berbasis foto dari hierarki supervisor. Ada tiga tampilan lewat tombol **Gallery | Chart | Wall** di kiri atas (filter tetap berlaku):
 
 **Gallery** (default) — menjelajah organisasi satu tim per halaman:
 - Di atas ada **kartu pemimpin** tim yang sedang dibuka (foto, nama, NIK, posisi, jumlah anggota langsung, dan jumlah Mechanic/Electric), beserta jalur atasannya (mis. *Organization › Manager › Supervisor*). Klik nama di jalur itu atau **Up one level** untuk naik.
@@ -280,6 +280,13 @@ Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat 
 - Garis warna di atas kartu: **biru** = Blue Collar, **abu-abu** = White Collar Management, **pink** = Internship.
 - Legenda di atas galeri berupa tombol berisi jumlah orang: **Blue Collar**, **White Collar Mgmt**, **Internship**, **Mechanic**, **Electric** (hanya kelompok yang ada di tim itu). Klik salah satu untuk **menyorot** kartu kelompok tersebut; kartu lain meredup. Klik lagi untuk mematikan sorotan.
 - Mencari nama/NIK menampilkan karyawan yang cocok sebagai galeri; **Clear search** untuk kembali.
+
+**Wall** — untuk dipasang di TV/layar besar:
+- Setiap tim tampil sebagai satu slide: pemimpin di atas (foto, nama, NIK, posisi, jumlah anggota), lalu foto semua anggotanya dalam bentuk mozaik yang ukurannya menyesuaikan agar satu tim muat di satu layar. Garis warna di foto sama seperti di Gallery.
+- Urutan tim mengikuti bagan, dari atas ke bawah. Yang tampil hanya tim yang lolos filter dan boleh Anda lihat.
+- **‹ / ›** (atau tombol panah kiri/kanan di keyboard) untuk pindah tim; **Play / Pause** (atau Spasi) untuk berganti otomatis. Pilih jeda di **Every** (10, 20, 30, atau 60 detik); pilihan ini diingat di perangkat itu.
+- **TV mode** membuat tampilan memenuhi layar dan langsung mulai berganti otomatis. Tombol-tombol hilang bila mouse tidak bergerak selama 3 detik, dan layar dijaga tetap menyala selama diputar (bila browser mengizinkan). Tekan **Esc** atau **Exit TV mode** untuk keluar.
+- Data tidak diperbarui otomatis: muat ulang halaman untuk melihat perubahan terbaru.
 
 **Chart** — bagan pohon lengkap:
 - **Export** (tombol oranye di pojok kanan atas bagan) mengunduh bagan dalam format **PNG**, **JPG**, **PDF** (satu halaman seukuran bagan), **SVG** (vektor), atau **Word (.docx)** (gambar bagan di halaman pertama, lalu daftar hierarki bernomor berisi nama, NIK, jabatan, foto bila ada, dan nama atasan).
@@ -639,6 +646,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Organization Chart: tampilan baru **Wall** untuk TV, berisi slide per tim dengan mozaik foto, Play/Pause otomatis, dan **TV mode** layar penuh. |
 | 2026-12-18 | Profil: bila foto akun belum diunggah, foto dari data Employee yang terhubung otomatis dipakai di Profile dan menu pengguna. |
 | 2026-12-18 | Organization Chart (Gallery): strip **Sub-teams** dengan intip anggota, legenda yang bisa diklik untuk menyorot Blue Collar/White Collar/Internship/Mechanic/Electric, dan keterangan hover kini memuat shift dan masa kerja. |
 | 2026-12-18 | Filter tambahan di Organization Chart, Skill Matrix, Competency Gap Analysis, Training Programs/Calendar/Records, Certificates, Recertification, Development Plans, Overtime, Job Descriptions, Assessment History, User Management, dan Audit Log (lihat bagian masing-masing). |
