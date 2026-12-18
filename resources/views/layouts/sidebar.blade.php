@@ -84,23 +84,23 @@ $showHelp = $visible(\App\Enums\SidebarMenu::Help);
 // Section headings only render when at least one item beneath them would -
 // an empty "Insights & System" heading with nothing under it is just noise
 // for roles (e.g. Maintenance Staff) that hold none of those permissions.
-$showOrganizationSection = $showEmployees || $showOrgChart || $showQrCodes || $showPlantManager || $showOrganization || $showOvertime;
+$showOrganizationSection = $showEmployees || $showOrgChart || $showQrCodes || $showPlantManager || $showOvertime;
 $showCompetencySection = $showJobDescriptions || $showSkills || $showSkillMatrix || $showCompetencyGap;
 $showTrainingSection = $showTrainingManagement || $showTrainingCalendar || $showTrainingRecords || $showCertificates || $showRecertification || $showSignatories || $showDevelopmentPlans;
 $showSafetySection = $showLototo;
 $showReliabilitySection = $showPmMotorVacuum || $showReliabilityMasterData;
-$showInsightsSection = $showReports || $canManageUsers || $canManageSettings || $showNews;
+$showInsightsSection = $showReports || $showOrganization || $canManageUsers || $canManageSettings || $showNews;
 
 // Each collapsible group starts open automatically when the current page
 // lives inside it, so navigating there never hides where you are.
-$organizationSectionActive = $employeesActive || $organizationChartActive || $qrCodesActive || $plantManagerActive || $organizationActive || $overtimeActive;
+$organizationSectionActive = $employeesActive || $organizationChartActive || $qrCodesActive || $plantManagerActive || $overtimeActive;
 $competencySectionActive = $jobDescriptionsActive || $skillsActive || $skillMatrixActive || $competencyGapActive;
 $trainingSectionActive = $trainingManagementActive || $trainingCalendarActive || $trainingRecordsActive
     || $certificatesActive || $recertificationActive || $signatoriesActive || $developmentPlansActive;
 $taskSectionActive = $myTaskActive || $shiftCommActive || $projectsActive;
 $safetySectionActive = $lototoActive;
 $reliabilitySectionActive = $pmMotorVacuumActive || $reliabilityMasterDataActive;
-$insightsSectionActive = request()->routeIs('admin.menu-visibility.*') || $reportsActive || $userManagementActive || $roleManagementActive || $auditLogActive || $emailLogActive || $settingsActive || $newsActive;
+$insightsSectionActive = $organizationActive || request()->routeIs('admin.menu-visibility.*') || $reportsActive || $userManagementActive || $roleManagementActive || $auditLogActive || $emailLogActive || $settingsActive || $newsActive;
 $groupIcons = [
     'Task' => 'M9 12.75L11.25 15 15 9.75M6 4.5h12A1.5 1.5 0 0119.5 6v12a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V6A1.5 1.5 0 016 4.5z',
     'People & Organization' => 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
@@ -192,11 +192,6 @@ $mobile = $mobile ?? false;
                         Plant Manager
                     </x-nav-item>
 @endif
-                @if ($showOrganization)
-                    <x-nav-item :href="route('organization.landing')" :active="$organizationActive" icon="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21">
-                        Master Data
-                    </x-nav-item>
-                @endif
                 @if ($showOvertime)
                     <x-nav-item :href="route('overtime.index')" :active="$overtimeActive" icon="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z">
                         Overtime
@@ -317,6 +312,11 @@ $mobile = $mobile ?? false;
                     </x-nav-item>
                     <x-nav-item :href="route('email-logs.index')" :active="$emailLogActive" icon="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75">
                         Email Log
+                    </x-nav-item>
+                @endif
+                @if ($showOrganization)
+                    <x-nav-item :href="route('organization.landing')" :active="$organizationActive" icon="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21">
+                        Master Data
                     </x-nav-item>
                 @endif
                 @if ($canManageSettings)

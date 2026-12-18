@@ -225,7 +225,7 @@ Atasan dan bawahan dibaca dari isian **Supervisor** di data karyawan. Bila akun 
 
 ---
 <!-- /only -->
-<!-- only:employees|organization-chart|qr-codes|plant-manager|organization|overtime -->
+<!-- only:employees|organization-chart|qr-codes|plant-manager|overtime -->
 ## People & Organization
 
 <!-- only:employees -->
@@ -331,15 +331,6 @@ Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan sikl
 Admin mengelola motor, checklist, part, harga, dan retensi melalui satu menu **Reliability → Master Data**. Gunakan tab **Master Database Motor Vacuum** untuk menambah, mengedit, dan menghapus motor yang belum memiliki histori; motor dengan histori PM/instalasi tidak dihapus fisik agar riwayat tetap aman. Perubahan motor otomatis tampil di PM MOTOR VACUUM. Tab **Master Checklist PM** tetap menyediakan pengelolaan item checklist, sedangkan tab **Master Part & Harga** dan **Pengaturan Retensi Checklist** tetap tersedia. Admin dapat mengekspor Master Checklist dan Master Part & Harga ke Excel. Menu ini hanya dapat dibuka Admin; Staff tetap dapat menggunakan PM MOTOR VACUUM tetapi tidak dapat mengelola Master Data.
 
 Histori motor lama dan motor spare tetap terpisah dan dapat dibuka dari Detail Motor maupun menu Histori. Setelah transaksi dibuat, identitas motor lama dan motor spare tidak saling menimpa; histori PM, checklist, part replacement, dan instalasi sebelumnya tetap tersimpan.
-<!-- /only -->
-
-<!-- only:organization -->
-### Master Data
-Hanya untuk pengguna dengan izin master data (default: Administrator). Dari landing page pilih jenis data: departemen, divisi, area maintenance, tim, posisi, business unit, skill position, employment type/source/status, shift, lokasi, kategori skill, level kompetensi, machine database (Machine Database C&B dan Machine Database WWD), serta konfigurasi **Shift Comm Parameters** (pengaturan Rolling Days dan Threshold Kejadian problem berulang TS).
-- **Create**, **Edit**, nonaktifkan, atau **Delete** data.
-- Setiap submenu punya kotak **pencarian** (berdasarkan nama dan kode, bila jenis data itu punya kolom kode).
-- Khusus Machine Database: pencarian berdasarkan nomor mesin, functional location, atau tipe mesin, memfilter berdasarkan tipe mesin, serta input Machine Type dilengkapi saran otomatis dari tipe mesin yang sudah ada.
-- Tersedia **Import** dan **Export** XLSX per jenis data.
 <!-- /only -->
 
 <!-- only:overtime -->
@@ -522,7 +513,7 @@ Di komputer dengan mouse, kartu atau slot yang ditunjuk kursor sedikit membesar 
 
 ---
 <!-- /only -->
-<!-- only:reports|news|settings|admin -->
+<!-- only:reports|organization|news|settings|admin -->
 ## Insights & System
 
 <!-- only:reports -->
@@ -534,6 +525,16 @@ Pusat laporan. Sebagian laporan membuka modul yang sudah ada dengan filter dan o
 - **Combined export** (laporan gabungan modul)
 
 Ekspor tersedia dalam **CSV** dan **XLSX** untuk Employees, Certificates, Training Records, Training Hours, dan Assessment History.
+<!-- /only -->
+
+<!-- only:organization -->
+### Master Data
+Menu **Master Data** berada di grup *Insights & System* pada sidebar.
+Hanya untuk pengguna dengan izin master data (default: Administrator). Dari landing page pilih jenis data: departemen, divisi, area maintenance, tim, posisi, business unit, skill position, employment type/source/status, shift, lokasi, kategori skill, level kompetensi, machine database (Machine Database C&B dan Machine Database WWD), serta konfigurasi **Shift Comm Parameters** (pengaturan Rolling Days dan Threshold Kejadian problem berulang TS).
+- **Create**, **Edit**, nonaktifkan, atau **Delete** data.
+- Setiap submenu punya kotak **pencarian** (berdasarkan nama dan kode, bila jenis data itu punya kolom kode).
+- Khusus Machine Database: pencarian berdasarkan nomor mesin, functional location, atau tipe mesin, memfilter berdasarkan tipe mesin, serta input Machine Type dilengkapi saran otomatis dari tipe mesin yang sudah ada.
+- Tersedia **Import** dan **Export** XLSX per jenis data.
 <!-- /only -->
 
 <!-- only:news -->
@@ -646,6 +647,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Menu **Master Data** (departemen, divisi, shift, machine database, Shift Comm Parameters, dll.) dipindah dari grup *People & Organization* ke grup *Insights & System* di sidebar. |
 | 2026-12-18 | Organization Chart: tampilan baru **Wall** untuk TV, berisi slide per tim dengan mozaik foto, Play/Pause otomatis, dan **TV mode** layar penuh. |
 | 2026-12-18 | Profil: bila foto akun belum diunggah, foto dari data Employee yang terhubung otomatis dipakai di Profile dan menu pengguna. |
 | 2026-12-18 | Organization Chart (Gallery): strip **Sub-teams** dengan intip anggota, legenda yang bisa diklik untuk menyorot Blue Collar/White Collar/Internship/Mechanic/Electric, dan keterangan hover kini memuat shift dan masa kerja. |
