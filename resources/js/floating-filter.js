@@ -36,6 +36,13 @@ export function registerFloatingFilter(Alpine) {
             this.side = saved?.side ?? 'right';
             this.y = saved ? saved.ratio * window.innerHeight : this.defaultY();
             this.clamp();
+            this.markSide();
+            this.$watch('side', () => this.markSide());
+        },
+
+        // Lets CSS keep a gutter on that side so the button never covers page buttons.
+        markSide() {
+            document.body.dataset.floatingFilter = this.side;
         },
 
         // Top right, just below the top bar.

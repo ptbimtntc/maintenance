@@ -1,14 +1,16 @@
-@props(['id', 'action', 'activeCount' => 0, 'resetUrl' => null, 'label' => 'Filters'])
+@props(['id' => null, 'action' => null, 'activeCount' => 0, 'resetUrl' => null, 'label' => 'Filters'])
 
 @php
 $hasActive = $activeCount > 0;
+$id ??= 'filter-'.substr(md5($label.request()->path()), 0, 8);
 @endphp
 
 {{-- Draggable floating filter button. Click opens the filter panel beside it; drag moves it and it snaps to the
      nearest left/right edge (position kept in localStorage for every page); double-click puts it back.
      The button is coloured and shows a count while any filter is active.
      Teleported to <body> so no transformed/blurred ancestor breaks position: fixed.
-     Inputs elsewhere on the page can join the form with form="{{ $id }}". --}}
+     With action: the component renders the form (inputs elsewhere can join it with form="{{ $id }}").
+     Without action (bare mode): the slot is the page's own GET form, laid out as one column. --}}
 <template x-teleport="body">
     <div x-data="floatingFilter" class="floating-filter" :class="{ 'is-open': open, 'is-dragging': dragging }"
          @keydown.escape.window="close()" @click.outside="close()" @resize.window="clamp()">
@@ -31,6 +33,7 @@ $hasActive = $activeCount > 0;
              x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
              x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
              role="dialog" aria-label="{{ $label }}">
+            @if ($action)
             <form id="{{ $id }}" method="GET" action="{{ $action }}" class="floating-filter__form">
                 <div class="floating-filter__head">
                     <span>{{ $label }}</span>
@@ -51,6 +54,19 @@ $hasActive = $activeCount > 0;
                     @endif
                 </div>
             </form>
+            @else
+                {{-- Bare mode: the page passes its own GET form (with its own Filter/Reset buttons). --}}
+                <div class="floating-filter__form floating-filter__form--bare">
+                    <div class="floating-filter__head">
+                        <span>{{ $label }}</span>
+                        @if ($hasActive)
+                            <span class="floating-filter__head-count">{{ $activeCount }} active</span>
+                        @endif
+                        <button type="button" class="floating-filter__close" @click="close()" aria-label="Close filters">&times;</button>
+                    </div>
+                    {{ $slot }}
+                </div>
+            @endif
         </div>
     </div>
 </template>

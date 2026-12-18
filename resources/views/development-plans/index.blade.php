@@ -14,18 +14,19 @@ $statusStyles = ['not_started' => 'bg-neutral-100 text-neutral-600', 'in_progres
             $filterActiveCount = collect($filters)->filter(fn ($value) => filled($value))->count();
         @endphp
 
-        <x-filter-panel :active-count="$filterActiveCount">
+        <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-3">
+                <input type="hidden" name="filtered" value="1">
                 <x-multi-select-filter name="status" label="All Statuses"
                     :options="collect($statuses)->mapWithKeys(fn ($s) => [$s => ucwords(str_replace('_', ' ', $s))])" :selected="$filters['status'] ?? []" />
                 <x-multi-select-filter name="priority" label="All Priorities"
                     :options="collect($priorities)->mapWithKeys(fn ($p) => [$p => ucfirst($p)])" :selected="$filters['priority'] ?? []" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('development-plans.index') }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('development-plans.index', ['reset' => 1]) }}">Reset</x-button>
                 </div>
             </form>
-        </x-filter-panel>
+        </x-floating-filter>
 
         <div class="max-h-[70vh] overflow-auto rounded-lg border border-neutral-200 bg-white shadow-md">
             <table class="min-w-full divide-y divide-neutral-200 text-sm">

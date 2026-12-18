@@ -12,24 +12,51 @@ use Symfony\Component\HttpFoundation\Response;
  * opening a record - shows the same filtered list again.
  *
  *   - GET with a query string  -> remembered (minus one-off keys like export).
+ *     Filter forms send a hidden filtered=1, so clearing every filter still
+ *     counts as a query (and is remembered) instead of restoring the old one.
  *   - GET with no query string -> redirected to the remembered query, if any.
  *   - GET with ?reset=1        -> forgotten, then redirected without "reset"
  *                                 (other keys such as view=table are kept).
  *
- * Usage on a route: ->middleware('remember.filters')
+ * Runs in the web group for the list pages in ROUTES (add a route name there to
+ * opt a page in); can also be put on a route with ->middleware('remember.filters').
  */
 class RememberFilters
 {
+    /** List pages whose filters are remembered. */
+    public const ROUTES = [
+        'employees.index',
+        'audit-logs.index',
+        'job-descriptions.index',
+        'organization-chart.index',
+        'competency-gap-analysis.index',
+        'email-logs.index',
+        'skill-matrix.index',
+        'training.calendar',
+        'training.records.index',
+        'training.programs.index',
+        'reports.assessment-history',
+        'overtime.index',
+        'admin.users.index',
+        'development-plans.index',
+        'certificates.index',
+        'certificates.recertification',
+    ];
+
     /** Query keys that are actions, not filters, and are never remembered. */
     private const IGNORED = ['export', 'reset'];
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $mode = 'listed'): Response
     {
+        if ($mode === 'listed' && ! in_array($request->route()?->getName(), self::ROUTES, true)) {
+            return $next($request);
+        }
+
         if (! $request->isMethod('GET') || $request->expectsJson() || ! $request->hasSession()) {
             return $next($request);
         }
 
-        $key = 'remembered_filters.'.($request->route()?->getName() ?? $request->path());
+        $key = 'remembered_filters.'.(($request->route()?->getName() ?? $request->path()));
         $query = $request->query();
 
         if ($request->has('reset')) {

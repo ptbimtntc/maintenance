@@ -53,8 +53,9 @@ $statusStyles = [
             $filterActiveCount = collect($filters)->filter(fn ($value) => filled($value))->count();
         @endphp
 
-        <x-filter-panel :active-count="$filterActiveCount">
+        <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-4">
+                <input type="hidden" name="filtered" value="1">
                 <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..." class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
                 <x-multi-select-filter name="certificate_type_id" label="All Types"
                     :options="$certificateTypes->pluck('name', 'id')" :selected="$filters['certificate_type_id'] ?? []" />
@@ -62,10 +63,10 @@ $statusStyles = [
                     :options="$statusLabels" :selected="$filters['status'] ?? []" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('certificates.index') }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('certificates.index', ['reset' => 1]) }}">Reset</x-button>
                 </div>
             </form>
-        </x-filter-panel>
+        </x-floating-filter>
 
         <div class="max-h-[70vh] overflow-auto rounded-lg border border-neutral-200 bg-white shadow-md">
             <table class="min-w-full divide-y divide-neutral-200 text-sm">

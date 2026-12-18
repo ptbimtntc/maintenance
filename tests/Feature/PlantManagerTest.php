@@ -173,8 +173,8 @@ class PlantManagerTest extends TestCase
             ->assertSee('Direct Report')
             ->assertDontSee(route('plant-manager.edit'), false);
 
-        // Gallery (default): the Plant Manager leads the first team, still without a link.
-        $this->actingAs($supervisorUser)->get(route('organization-chart.index'))
+        // Gallery (as the Gallery switch links it): the Plant Manager leads the first team, still without a link.
+        $this->actingAs($supervisorUser)->get(route('organization-chart.index', ['view' => 'gallery']))
             ->assertOk()
             ->assertViewHas('gallery', fn ($gallery) => $gallery['leader']?->id === $this->plantManager->id
                 && $gallery['members']->pluck('id')->all() === [$supervisor->id])

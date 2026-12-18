@@ -67,11 +67,33 @@ class RememberFiltersTest extends TestCase
 
     public function test_flash_messages_survive_the_restore_redirect(): void
     {
-        Route::middleware(['web', 'remember.filters'])->get('/_remember-filters-probe', fn () => 'flash:'.session('status'))->name('probe');
+        Route::middleware(['web', 'remember.filters:always'])->get('/_remember-filters-probe', fn () => 'flash:'.session('status'))->name('probe');
         Route::middleware('web')->get('/_remember-filters-flash', fn () => redirect('/_remember-filters-probe')->with('status', 'Employee removed.'));
 
         $this->get('/_remember-filters-probe?search=budi')->assertSee('flash:');
 
         $this->followingRedirects()->get('/_remember-filters-flash')->assertSee('flash:Employee removed.');
+    }
+
+    public function test_every_listed_route_exists(): void
+    {
+        foreach (\App\Http\Middleware\RememberFilters::ROUTES as $name) {
+            $this->assertTrue(Route::has($name), "Route [$name] does not exist.");
+        }
+    }
+
+    public function test_pages_not_listed_are_left_alone(): void
+    {
+        $this->actingAs($this->admin)->get(route('dashboard', ['year' => 2026]));
+
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_clearing_every_filter_is_remembered_too(): void
+    {
+        $this->actingAs($this->admin)->get(route('audit-logs.index', ['filtered' => 1, 'action' => ['created']]));
+        $this->get(route('audit-logs.index', ['filtered' => 1]))->assertOk();
+
+        $this->get(route('audit-logs.index'))->assertRedirect(route('audit-logs.index', ['filtered' => 1]));
     }
 }

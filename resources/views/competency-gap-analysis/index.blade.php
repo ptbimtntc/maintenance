@@ -8,8 +8,9 @@
             $filterActiveCount = collect($filters)->filter(fn ($value) => filled($value))->count();
         @endphp
 
-        <x-filter-panel :active-count="$filterActiveCount">
+        <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('competency-gap-analysis.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-4">
+                <input type="hidden" name="filtered" value="1">
                 <select name="maintenance_area_id" class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['maintenance_area_id'] ?? null) ? $activeFieldClass : $defaultFieldClass }}">
                     <option value="">All Areas</option>
                     @foreach ($maintenanceAreas as $area)
@@ -33,10 +34,10 @@
 
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('competency-gap-analysis.index') }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('competency-gap-analysis.index', ['reset' => 1]) }}">Reset</x-button>
                 </div>
             </form>
-        </x-filter-panel>
+        </x-floating-filter>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <x-dashboard-stat label="Employees with Gaps" :value="$summary['employees_with_gaps']" />

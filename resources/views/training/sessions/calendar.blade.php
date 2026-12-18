@@ -13,8 +13,9 @@ $sessionStatusStyles = ['scheduled' => 'bg-accent-100 text-accent-800', 'ongoing
         @endphp
 
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <x-filter-panel :active-count="$filterActiveCount">
+            <x-floating-filter :active-count="$filterActiveCount">
                 <form method="GET" class="flex flex-wrap gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
+                <input type="hidden" name="filtered" value="1">
                     <input type="hidden" name="view" value="{{ $view }}">
                     @if ($view === 'grid')
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
@@ -26,9 +27,9 @@ $sessionStatusStyles = ['scheduled' => 'bg-accent-100 text-accent-800', 'ongoing
                         @endforeach
                     </select>
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('training.calendar', ['view' => $view]) }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('training.calendar', ['reset' => 1] + ['view' => $view]) }}">Reset</x-button>
                 </form>
-            </x-filter-panel>
+            </x-floating-filter>
 
             <div class="flex overflow-hidden rounded-md border border-neutral-300">
                 <a href="{{ route('training.calendar', array_merge($filters, ['view' => 'list'])) }}"

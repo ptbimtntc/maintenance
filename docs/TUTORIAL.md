@@ -82,7 +82,12 @@ Di kedua cara, **Email** dan **Phone (WhatsApp)** wajib diisi karena dipakai apl
 - **Tombol collapse** — di bawah sidebar, untuk menciutkan sidebar menjadi ikon saja.
 - **Top bar** — ikon **lonceng notifikasi** (dengan angka belum dibaca) dan menu pengguna (Profile, Change Password, Logout).
 - **Lencana “🔒 View only”** — muncul di halaman daftar bila Anda hanya boleh melihat, tidak boleh mengedit menu itu.
-- **Filter, pencarian, dan ekspor** — kebanyakan halaman daftar punya panel filter, kotak cari, dan tombol ekspor **CSV / XLSX**.
+- **Filter, pencarian, dan ekspor** — kebanyakan halaman daftar punya filter, kotak cari, dan tombol ekspor **CSV / XLSX**.
+- **Tombol filter melayang** — di halaman daftar, filter ada di balik tombol bulat berikon corong yang melayang di tepi layar (default **kanan atas**):
+  - **Klik** tombol untuk membuka panel filter; klik lagi, klik di luar panel, tombol ×, atau Esc untuk menutup. Di ponsel panel muncul dari bawah layar.
+  - **Warna:** putih = tidak ada filter aktif; **oranye dengan angka** = ada filter aktif (angka = jumlah filter aktif).
+  - **Geser** tombol (tahan lalu seret) untuk memindahkannya; saat dilepas tombol menempel ke tepi kiri/kanan terdekat dan posisinya berlaku di semua halaman. Isi halaman otomatis memberi ruang di sisi tombol agar tidak tertutup. **Klik dua kali** untuk mengembalikannya ke kanan atas.
+- **Filter diingat** — filter terakhir di halaman daftar (Employees, Organization Chart, Job Descriptions, Skill Matrix, Competency Gap Analysis, Training Programs, Training Records, Training Calendar, Certificates, Recertification, Development Plans, Overtime, Assessment History, Audit Log, Email Log, Manage Users) disimpan selama sesi login. Saat kembali ke halaman itu dari halaman lain, daftar tampil lagi dengan filter yang sama. Tekan **Reset** di panel filter untuk menghapusnya.
 - **Tabel daftar** — baris di bawah kursor disorot dengan garis oranye di kiri. Bila tabel lebih lebar dari layar (misalnya di ponsel), bayangan tipis di tepi kiri/kanan menandakan masih ada kolom yang bisa digeser. Saat isi tabel di-scroll, judul kolom tetap terlihat di atas.
 - **Form** — kolom yang sedang diisi diberi garis dan pendar biru muda (cyan). Bila ada isian yang salah setelah menekan simpan, kolom tersebut berwarna merah dengan pesan penjelasan tepat di bawahnya.
 - **Tampilan Liquid Glass** — seluruh halaman memakai gaya kaca transparan yang sama: latar bercahaya oranye–cyan, sidebar kaca gelap, serta kartu, tabel, tombol, menu dropdown, dan jendela dialog bergaya kaca. Board LOTOTO diberi bingkai kaca; warna, susunan, dan isi slot di dalamnya tidak berubah.
@@ -628,6 +633,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | **Tombol filter melayang** dan **filter diingat** diterapkan di semua halaman daftar yang punya filter (kecuali Shift Comm); isi halaman memberi ruang di sisi tombol agar tombol tidak menutupi tombol halaman. |
 | 2026-12-18 | Employees: filter baru **Department, Maintenance Area, Maintenance Team, Position, Skill Position, Workforce Category, Gender**. |
 | 2026-12-18 | Employees: filter yang terakhir dipakai **diingat** saat kembali ke halaman (hapus dengan **Reset**); tombol filter melayang kini default di **kanan atas**, tidak lagi terbuka saat digeser, dan bisa ditutup dengan klik tombolnya lagi. |
 | 2026-12-18 | Employees: filter pindah ke **tombol filter melayang** yang bisa digeser (menempel ke tepi kiri/kanan, posisi diingat), berwarna oranye dengan angka saat ada filter aktif; kotak cari tetap di atas halaman. |

@@ -10,7 +10,7 @@
     @php
         // Links keep the current filters (applied=1 so the defaults aren't re-applied).
         $baseQuery = array_merge($filters, ['applied' => 1]);
-        $viewUrl = fn (string $target) => route('organization-chart.index', $target === 'chart' ? $baseQuery + ['view' => 'chart'] : $baseQuery);
+        $viewUrl = fn (string $target) => route('organization-chart.index', $baseQuery + ['view' => $target === 'chart' ? 'chart' : 'gallery']);
     @endphp
 
     <div class="space-y-4">
@@ -32,8 +32,9 @@
             </div>
         </div>
 
-        <x-filter-panel :active-count="$filterActiveCount">
+        <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('organization-chart.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
+                <input type="hidden" name="filtered" value="1">
                 <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search name or NIK..."
                        class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 sm:col-span-2 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
 
@@ -53,10 +54,10 @@
 
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('organization-chart.index', $view === 'chart' ? ['view' => 'chart'] : []) }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('organization-chart.index', ['reset' => 1] + ($view === 'chart' ? ['view' => 'chart'] : [])) }}">Reset</x-button>
                 </div>
             </form>
-        </x-filter-panel>
+        </x-floating-filter>
 
         @if ($view === 'gallery')
             @include('organization-chart._gallery')

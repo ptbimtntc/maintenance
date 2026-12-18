@@ -25,8 +25,9 @@ $statusLabels = [
             $filterActiveCount = collect($filters)->filter(fn ($value) => filled($value))->count();
         @endphp
 
-        <x-filter-panel :active-count="$filterActiveCount">
+        <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('skill-matrix.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+                <input type="hidden" name="filtered" value="1">
                 <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search employee..."
                        class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
 
@@ -44,10 +45,10 @@ $statusLabels = [
 
                 <div class="col-span-1 flex gap-2 sm:col-span-2 lg:col-span-5">
                     <x-button size="sm" type="submit">Filter</x-button>
-                    <x-button variant="secondary" size="sm" href="{{ route('skill-matrix.index') }}">Reset</x-button>
+                    <x-button variant="secondary" size="sm" href="{{ route('skill-matrix.index', ['reset' => 1]) }}">Reset</x-button>
                 </div>
             </form>
-        </x-filter-panel>
+        </x-floating-filter>
 
         <div class="flex flex-wrap gap-3 text-xs">
             @foreach ($statusLabels as $status)

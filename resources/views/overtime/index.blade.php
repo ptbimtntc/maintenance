@@ -44,18 +44,19 @@ $statusStyles = [
         </div>
 
         @if ($manage)
-            <x-filter-panel :active-count="collect($filters)->filter(fn ($v) => filled($v))->count()">
+            <x-floating-filter :active-count="collect($filters)->filter(fn ($v) => filled($v))->count()">
                 <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-3">
+                <input type="hidden" name="filtered" value="1">
                     <x-multi-select-filter name="supervisor_id" label="All Supervisors"
                         :options="$supervisors->pluck('full_name', 'id')" :selected="$filters['supervisor_id'] ?? []" />
                     <x-multi-select-filter name="submission" label="All"
                         :options="['pending' => 'Not Submitted to HR', 'submitted' => 'Submitted to HR']" :selected="$filters['submission'] ?? []" />
                     <div class="flex gap-2">
                         <x-button size="sm" type="submit">Filter</x-button>
-                        <x-button variant="secondary" size="sm" href="{{ route('overtime.index') }}">Reset</x-button>
+                        <x-button variant="secondary" size="sm" href="{{ route('overtime.index', ['reset' => 1]) }}">Reset</x-button>
                     </div>
                 </form>
-            </x-filter-panel>
+            </x-floating-filter>
         @endif
 
         <form id="overtime-bulk-form" x-data="{ checkedCount: 0 }">

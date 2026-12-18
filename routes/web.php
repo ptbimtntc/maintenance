@@ -128,8 +128,7 @@ Route::middleware(['auth', 'verified'])->prefix('plant-manager')->name('plant-ma
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('employees', EmployeeController::class)
-        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'menu.edit:'.MenuKey::Employees->value)
-        ->middlewareFor('index', 'remember.filters');
+        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'menu.edit:'.MenuKey::Employees->value);
     // The photo shown on the Employees pages: streamed by the app (no public/storage link needed), only if the file exists.
     Route::get('/employees/{employee}/photo', [EmployeeController::class, 'photo'])->name('employees.photo');
     Route::get('/employees-qr-codes', [EmployeeController::class, 'qrCodes'])->name('employees.qr-codes');
