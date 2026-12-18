@@ -235,10 +235,14 @@ Atasan dan bawahan dibaca dari isian **Supervisor** di data karyawan. Bila akun 
   - Tombol **Certificate QR** di bawah header membuka QR verifikasi sertifikat (beserta link dan **Copy Link**) dalam jendela melayang.
   - Tombol **Onboarding** (khusus yang boleh mengedit karyawan) membuka QR/link onboarding dalam jendela melayang; titik hijau berarti link masih aktif. Setelah **Generate** link baru, jendela ini langsung terbuka dengan QR yang baru.
   - Bagian profil (Overview, Job Description, Skills & Competencies, dst.) dipilih lewat tombol tab di atas isi profil.
-- Filter: Business Unit, Employment Type, Employment Source, Employment Status (default **Active**), Supervisor, dan Shift. Beberapa filter bisa dipilih lebih dari satu nilai. Tekan **Enter** di kotak cari atau tombol **Filter** untuk menerapkan; **Reset** mengembalikan ke awal.
-  - **Gallery:** kotak cari dan semua filter (**Search & filters**) menyatu dengan gallery dalam satu bidang kaca. Di layar lebar (mulai 1280 px) filter berada di sisi **kiri**, dipisahkan garis tipis, dan tetap terlihat saat gallery di-scroll; angka di pojok panel menunjukkan jumlah filter aktif. Daftar pilihan filter terbuka di dalam panel.
-  - **Gallery di tablet / ponsel / layar lebih sempit:** panel berada di atas gallery. Kotak cari tetap menempel di atas saat di-scroll; tombol **Filters** membuka atau melipat pilihan filter.
-  - **Table:** filter tetap di atas tabel, dibuka lewat tombol **Filters**.
+- **Kotak cari** NIK/nama selalu tampil di atas Gallery/Table. Tekan **Enter** untuk mencari (filter lain yang sedang dipilih ikut diterapkan).
+- **Tombol filter melayang** (ikon corong bulat di tepi layar, berlaku untuk tampilan Gallery maupun Table):
+  - **Klik** untuk membuka panel filter di sampingnya; klik lagi, klik di luar panel, tombol ×, atau Esc untuk menutup. Di ponsel panel muncul dari bawah layar.
+  - Isi filter: Business Unit, Employment Type, Employment Source, Employment Status (default **Active**), Supervisor, Shift, Department, Maintenance Area, Maintenance Team, Position, Skill Position, Workforce Category, dan Gender — semuanya bisa memilih lebih dari satu nilai. Tekan **Apply** untuk menerapkan; **Reset** mengembalikan ke awal.
+  - Selama panel terbuka, klik tombol filter sekali lagi untuk menutupnya. Menggeser tombol tidak membuka panel.
+  - **Warna tombol:** putih = tidak ada filter aktif; **oranye dengan angka** = ada filter aktif (angka = jumlah filter aktif, termasuk Status default *Active*).
+  - **Geser** tombol (tahan lalu seret, dengan mouse atau jari) untuk memindahkannya; saat dilepas tombol menempel ke tepi **kiri atau kanan** terdekat. Posisinya diingat di browser untuk kunjungan berikutnya. **Klik dua kali** tombol untuk mengembalikannya ke posisi awal (**kanan atas**).
+- **Filter diingat:** pencarian, filter, tampilan (Gallery/Table), dan halaman tabel yang terakhir dipakai disimpan selama sesi login. Saat Anda membuka profil karyawan lalu kembali ke Employees (lewat tombol Back, sidebar, atau link lain), daftar tampil lagi dengan filter yang sama. Tekan **Reset** di panel filter untuk menghapusnya.
 
 <!-- only:edit:employees -->
 **Menambah karyawan**
@@ -624,6 +628,9 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Employees: filter baru **Department, Maintenance Area, Maintenance Team, Position, Skill Position, Workforce Category, Gender**. |
+| 2026-12-18 | Employees: filter yang terakhir dipakai **diingat** saat kembali ke halaman (hapus dengan **Reset**); tombol filter melayang kini default di **kanan atas**, tidak lagi terbuka saat digeser, dan bisa ditutup dengan klik tombolnya lagi. |
+| 2026-12-18 | Employees: filter pindah ke **tombol filter melayang** yang bisa digeser (menempel ke tepi kiri/kanan, posisi diingat), berwarna oranye dengan angka saat ada filter aktif; kotak cari tetap di atas halaman. |
 | 2026-12-11 | Menu baru **Email Log** (Administrator, di grup Insights & System): memantau semua email yang dikirim aplikasi — penerima, waktu, subjek, isi, status/error — dengan filter dan tombol **Kirim ulang** (bisa ke alamat yang dikoreksi). |
 | 2026-12-11 | Sidebar: membuka satu grup menu kini otomatis menutup grup lainnya (hanya satu grup terbuka). |
 | 2026-12-11 | User Management: tombol Manage/Delete di tabel diganti ikon; **Reset Password** Administrator kini satu klik mengembalikan password ke NIK dan pengguna wajib menggantinya saat login berikutnya. |

@@ -14,6 +14,7 @@ use App\Models\Employee;
 use App\Models\EmploymentSource;
 use App\Models\EmploymentStatus;
 use App\Models\EmploymentType;
+use App\Models\MaintenanceArea;
 use App\Models\MaintenanceTeam;
 use App\Models\Scopes\ExcludePlantManagerScope;
 use App\Models\Position;
@@ -119,6 +120,13 @@ class EmployeeController extends Controller
         $employmentSourceIds = $this->idList($request->input('employment_source_id'));
         $supervisorIds = $this->idList($request->input('supervisor_id'));
         $shiftIds = $this->idList($request->input('shift_id'));
+        $departmentIds = $this->idList($request->input('department_id'));
+        $areaIds = $this->idList($request->input('maintenance_area_id'));
+        $teamIds = $this->idList($request->input('maintenance_team_id'));
+        $positionIds = $this->idList($request->input('position_id'));
+        $skillPositionIds = $this->idList($request->input('skill_position_id'));
+        $workforceCategories = array_values(array_intersect((array) $request->input('workforce_category', []), array_keys(Employee::WORKFORCE_CATEGORIES)));
+        $genders = array_values(array_intersect((array) $request->input('gender', []), ['Male', 'Female']));
 
         // The Status filter defaults to "Active" whenever the request
         // doesn't explicitly mention it at all (a fresh visit, or the
@@ -136,7 +144,14 @@ class EmployeeController extends Controller
             ->when($employmentSourceIds !== [], fn ($q) => $q->whereIn('employment_source_id', $employmentSourceIds))
             ->when($statusFilterIds !== [], fn ($q) => $q->whereIn('employment_status_id', $statusFilterIds))
             ->when($supervisorIds !== [], fn ($q) => $q->whereIn('supervisor_id', $supervisorIds))
-            ->when($shiftIds !== [], fn ($q) => $q->whereIn('shift_id', $shiftIds));
+            ->when($shiftIds !== [], fn ($q) => $q->whereIn('shift_id', $shiftIds))
+            ->when($departmentIds !== [], fn ($q) => $q->whereIn('department_id', $departmentIds))
+            ->when($areaIds !== [], fn ($q) => $q->whereIn('maintenance_area_id', $areaIds))
+            ->when($teamIds !== [], fn ($q) => $q->whereIn('maintenance_team_id', $teamIds))
+            ->when($positionIds !== [], fn ($q) => $q->whereIn('position_id', $positionIds))
+            ->when($skillPositionIds !== [], fn ($q) => $q->whereIn('skill_position_id', $skillPositionIds))
+            ->when($workforceCategories !== [], fn ($q) => $q->whereIn('workforce_category', $workforceCategories))
+            ->when($genders !== [], fn ($q) => $q->whereIn('gender', $genders));
 
         if ($request->string('export') == 'xlsx') {
             $rows = $query->orderBy('full_name')->get()->map(fn (Employee $e) => [
@@ -179,6 +194,13 @@ class EmployeeController extends Controller
             'employment_status_id' => $statusFilterIds,
             'supervisor_id' => $supervisorIds,
             'shift_id' => $shiftIds,
+            'department_id' => $departmentIds,
+            'maintenance_area_id' => $areaIds,
+            'maintenance_team_id' => $teamIds,
+            'position_id' => $positionIds,
+            'skill_position_id' => $skillPositionIds,
+            'workforce_category' => $workforceCategories,
+            'gender' => $genders,
             'applied' => 1,
         ];
 
@@ -209,6 +231,11 @@ class EmployeeController extends Controller
             'employmentStatuses' => EmploymentStatus::where('is_active', true)->orderBy('name')->get(),
             'supervisors' => Employee::query()->visibleTo($user)->whereHas('directReports')->orderBy('full_name')->get(['id', 'full_name', 'employee_number']),
             'shifts' => Shift::where('is_active', true)->orderBy('name')->get(),
+            'departments' => Department::where('is_active', true)->orderBy('name')->get(),
+            'maintenanceAreas' => MaintenanceArea::where('is_active', true)->orderBy('name')->get(),
+            'maintenanceTeams' => MaintenanceTeam::where('is_active', true)->orderBy('name')->get(),
+            'positions' => Position::where('is_active', true)->orderBy('title')->get(),
+            'skillPositions' => SkillPosition::where('is_active', true)->orderBy('name')->get(),
             'filters' => $filters,
             'importColumns' => array_values(array_filter(self::IMPORT_COLUMNS, fn ($c) => $c !== 'Employee Number')),
         ]);

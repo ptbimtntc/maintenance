@@ -436,6 +436,45 @@ class EmployeeManagementTest extends TestCase
         }
     }
 
+    public function test_index_can_be_filtered_by_department_area_team_position_skill_position_workforce_and_gender(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(RoleName::Administrator->value);
+
+        $department = \App\Models\Department::factory()->create();
+        $area = \App\Models\MaintenanceArea::factory()->create();
+        $team = \App\Models\MaintenanceTeam::factory()->create();
+        $position = \App\Models\Position::factory()->create();
+        $skillPosition = \App\Models\SkillPosition::factory()->create();
+
+        $matching = Employee::factory()->create([
+            'department_id' => $department->id,
+            'maintenance_area_id' => $area->id,
+            'maintenance_team_id' => $team->id,
+            'position_id' => $position->id,
+            'skill_position_id' => $skillPosition->id,
+            'workforce_category' => 'INTERN',
+            'gender' => 'Female',
+        ]);
+        Employee::factory()->create(['workforce_category' => 'BC', 'gender' => 'Male']);
+
+        foreach ([
+            'department_id' => $department->id,
+            'maintenance_area_id' => $area->id,
+            'maintenance_team_id' => $team->id,
+            'position_id' => $position->id,
+            'skill_position_id' => $skillPosition->id,
+            'workforce_category' => 'INTERN',
+            'gender' => 'Female',
+        ] as $field => $value) {
+            $response = $this->actingAs($admin)->get(route('employees.index', [$field => [$value], 'applied' => 1, 'view' => 'table']));
+
+            $response->assertOk();
+            $response->assertViewHas('employees', fn ($employees) => $employees->total() === 1
+                && $employees->first()->id === $matching->id);
+        }
+    }
+
     public function test_search_matches_employee_number_and_name_but_not_email(): void
     {
         $admin = User::factory()->create();
