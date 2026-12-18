@@ -25,7 +25,7 @@
                 </template>
                 <template x-if="! preview">
                     <div>
-                        @if ($user->photo_path)
+                        @if ($user->photoUrl())
                             <img src="{{ $user->photoUrl() }}" alt="{{ __('Current photo') }}" class="h-16 w-16 rounded-full object-cover">
                         @else
                             <span class="flex h-16 w-16 items-center justify-center rounded-full bg-neutral-700 text-lg font-semibold text-white">

@@ -72,7 +72,7 @@ class ProfileTest extends TestCase
 
         $url = $user->refresh()->photoUrl();
         $this->assertStringContainsString('/profile/photo', $url);
-        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('/profile/photo', false);
+        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('/profile/photo', false)->assertSee('Current photo');
         $this->actingAs($user)->get($url)->assertOk();
     }
 
