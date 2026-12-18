@@ -25,10 +25,16 @@ $statusStyles = ['draft' => 'bg-neutral-100 text-neutral-700', 'active' => 'bg-s
         <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-4">
                 <input type="hidden" name="filtered" value="1">
+                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search program title or code..."
+                       class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['search'] ?? null) ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium ring-1 ring-brand-200' : 'border-neutral-300 hover:border-accent-400' }}" />
                 <x-multi-select-filter name="training_category_id" label="All Categories"
                     :options="$categories->pluck('name', 'id')" :selected="$filters['training_category_id'] ?? []" />
                 <x-multi-select-filter name="status" label="All Statuses"
                     :options="collect($statuses)->mapWithKeys(fn ($s) => [$s => ucfirst($s)])" :selected="$filters['status'] ?? []" />
+                <x-multi-select-filter name="training_type_id" label="All Training Types" :options="$types" :selected="$filters['training_type_id'] ?? []" />
+                <x-multi-select-filter name="delivery" label="Internal & External"
+                    :options="['internal' => 'Internal', 'external' => 'External']" :selected="$filters['delivery'] ?? []" />
+                <x-multi-select-filter name="training_provider_id" label="All Providers" :options="$providers" :selected="$filters['training_provider_id'] ?? []" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('training.programs.index', ['reset' => 1]) }}">Reset</x-button>

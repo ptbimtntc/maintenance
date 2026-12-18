@@ -34,6 +34,11 @@ class TrainingRecordController extends Controller
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $completionStatuses = $this->valueList($request->input('completion_status'));
+        $programIds = $this->idList($request->input('training_program_id'));
+        $categoryIds = $this->idList($request->input('training_category_id'));
+        $orgFilters = \App\Support\EmployeeFilters::fromRequest($request, ['maintenance_team_id']);
+        $dateFrom = $this->dateInput($request, 'date_from');
+        $dateUntil = $this->dateInput($request, 'date_until');
 
         $query = TrainingRecord::query()
             ->whereHas('employee', fn ($eq) => $eq->visibleTo($request->user()))
@@ -42,7 +47,12 @@ class TrainingRecordController extends Controller
                 'employee',
                 fn ($eq) => $eq->search($request->string('employee_search')->toString())
             ))
-            ->when($completionStatuses !== [], fn ($q) => $q->whereIn('completion_status', $completionStatuses));
+            ->when($completionStatuses !== [], fn ($q) => $q->whereIn('completion_status', $completionStatuses))
+            ->when($programIds !== [], fn ($q) => $q->whereIn('training_program_id', $programIds))
+            ->when($categoryIds !== [], fn ($q) => $q->whereHas('trainingProgram', fn ($pq) => $pq->whereIn('training_category_id', $categoryIds)))
+            ->when($dateFrom, fn ($q) => $q->whereDate('training_date', '>=', $dateFrom))
+            ->when($dateUntil, fn ($q) => $q->whereDate('training_date', '<=', $dateUntil))
+            ->tap(fn ($q) => \App\Support\EmployeeFilters::apply($q, $orgFilters, 'employee'));
 
         if ($request->string('export') == 'xlsx') {
             $header = ['Employee', 'Program', 'Date', 'Hours', 'Attendance', 'Completion', 'Score'];
@@ -67,7 +77,14 @@ class TrainingRecordController extends Controller
             'filters' => [
                 'employee_search' => $request->string('employee_search')->toString(),
                 'completion_status' => $completionStatuses,
-            ],
+                'training_program_id' => $programIds,
+                'training_category_id' => $categoryIds,
+                'date_from' => $dateFrom,
+                'date_until' => $dateUntil,
+            ] + $orgFilters,
+            'programs' => \App\Models\TrainingProgram::orderBy('title')->pluck('title', 'id'),
+            'categories' => \App\Models\TrainingCategory::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+            'teams' => \App\Support\EmployeeFilters::options(['maintenance_team_id'])['maintenance_team_id'],
         ]);
     }
 

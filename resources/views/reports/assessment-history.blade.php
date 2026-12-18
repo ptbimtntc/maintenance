@@ -51,6 +51,9 @@
             <form method="GET" class="flex gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm">
                 <input type="hidden" name="filtered" value="1">
                 <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..." class="block w-full rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
+                <x-multi-select-filter name="skill_id" label="All Skills" :options="$skillOptions" :selected="$filters['skill_id'] ?? []" />
+                <x-multi-select-filter name="assessed_by" label="All Assessors" :options="$assessorOptions" :selected="$filters['assessed_by'] ?? []" />
+                <x-date-range-filter label="Assessment date" :from="$filters['date_from'] ?? null" :until="$filters['date_until'] ?? null" />
                 <x-button size="sm" type="submit" class="shrink-0">Filter</x-button>
                 <x-button variant="secondary" size="sm" href="{{ route('reports.assessment-history', ['reset' => 1]) }}" class="shrink-0">Reset</x-button>
             </form>

@@ -52,6 +52,18 @@
                 <x-multi-select-filter name="employment_type_id" label="All Employment Types"
                                        :options="$employmentTypes->pluck('name', 'id')" :selected="$filters['employment_type_id']" />
 
+                <x-multi-select-filter name="maintenance_area_id" label="All Maintenance Areas"
+                                       :options="$maintenanceAreas->pluck('name', 'id')" :selected="$filters['maintenance_area_id']" />
+
+                <x-multi-select-filter name="maintenance_team_id" label="All Maintenance Teams"
+                                       :options="$maintenanceTeams->pluck('name', 'id')" :selected="$filters['maintenance_team_id']" />
+
+                <x-multi-select-filter name="position_id" label="All Positions"
+                                       :options="$positions->pluck('title', 'id')" :selected="$filters['position_id']" />
+
+                <x-multi-select-filter name="shift_id" label="All Shifts"
+                                       :options="$shifts->pluck('name', 'id')" :selected="$filters['shift_id']" />
+
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('organization-chart.index', ['reset' => 1] + ($view === 'chart' ? ['view' => 'chart'] : [])) }}">Reset</x-button>
@@ -112,6 +124,10 @@
                     'Business Unit' => $namesOf($businessUnits, $filters['business_unit_id'] ?? []),
                     'Department' => $namesOf($departments, $filters['department_id'] ?? []),
                     'Employment Type' => $namesOf($employmentTypes, $filters['employment_type_id'] ?? []),
+                    'Maintenance Area' => $namesOf($maintenanceAreas, $filters['maintenance_area_id'] ?? []),
+                    'Maintenance Team' => $namesOf($maintenanceTeams, $filters['maintenance_team_id'] ?? []),
+                    'Position' => $positions->whereIn('id', (array) ($filters['position_id'] ?? []))->pluck('title')->implode(', '),
+                    'Shift' => $namesOf($shifts, $filters['shift_id'] ?? []),
                     'Pencarian' => $filters['search'] ?? '',
                 ])->filter()->map(fn ($value, $label) => $label.': '.$value)->implode(' · ');
             @endphp

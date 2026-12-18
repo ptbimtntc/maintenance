@@ -21,12 +21,20 @@ class EmployeeDevelopmentPlanController extends Controller
     {
         $statuses = $this->valueList($request->input('status'));
         $priorities = $this->valueList($request->input('priority'));
+        $actions = array_values(array_intersect($this->valueList($request->input('development_action')), array_keys(EmployeeDevelopmentPlan::ACTIONS)));
+        $mentorIds = $this->idList($request->input('mentor_employee_id'));
+        $orgFilters = \App\Support\EmployeeFilters::fromRequest($request, ['maintenance_team_id']);
+        $search = trim($request->string('employee_search')->toString());
 
         $plans = EmployeeDevelopmentPlan::query()
             ->whereHas('employee', fn ($eq) => $eq->visibleTo($request->user()))
             ->with('employee')
             ->when($statuses !== [], fn ($q) => $q->whereIn('status', $statuses))
             ->when($priorities !== [], fn ($q) => $q->whereIn('priority', $priorities))
+            ->when($actions !== [], fn ($q) => $q->whereIn('development_action', $actions))
+            ->when($mentorIds !== [], fn ($q) => $q->whereIn('mentor_employee_id', $mentorIds))
+            ->when(filled($search), fn ($q) => $q->whereHas('employee', fn ($eq) => $eq->search($search)))
+            ->tap(fn ($q) => \App\Support\EmployeeFilters::apply($q, $orgFilters, 'employee'))
             ->orderByDesc('created_at')
             ->paginate(15)
             ->withQueryString();
@@ -35,7 +43,23 @@ class EmployeeDevelopmentPlanController extends Controller
             'plans' => $plans,
             'statuses' => EmployeeDevelopmentPlan::STATUSES,
             'priorities' => EmployeeDevelopmentPlan::PRIORITIES,
-            'filters' => ['status' => $statuses, 'priority' => $priorities],
+            'actions' => EmployeeDevelopmentPlan::ACTIONS,
+            // Only people who actually mentor a plan the viewer can see.
+            'mentors' => Employee::query()
+                ->whereIn('id', EmployeeDevelopmentPlan::query()
+                    ->whereHas('employee', fn ($eq) => $eq->visibleTo($request->user()))
+                    ->whereNotNull('mentor_employee_id')->select('mentor_employee_id'))
+                ->orderBy('full_name')
+                ->get(['id', 'full_name', 'employee_number'])
+                ->mapWithKeys(fn ($m) => [$m->id => $m->full_name.' ('.$m->employee_number.')']),
+            'teams' => \App\Support\EmployeeFilters::options(['maintenance_team_id'])['maintenance_team_id'],
+            'filters' => [
+                'employee_search' => $search,
+                'status' => $statuses,
+                'priority' => $priorities,
+                'development_action' => $actions,
+                'mentor_employee_id' => $mentorIds,
+            ] + $orgFilters,
         ]);
     }
 

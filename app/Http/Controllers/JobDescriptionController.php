@@ -32,10 +32,16 @@ class JobDescriptionController extends Controller
 
     public function index(Request $request): View
     {
+        $search = trim($request->string('search')->toString());
+        $departmentIds = collect((array) $request->input('department_id', []))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->values()->all();
+
         $jobDescriptions = JobDescription::query()
             ->with('position')
             ->when($request->filled('position_id'), fn ($q) => $q->where('position_id', $request->integer('position_id')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when(filled($search), fn ($q) => $q->where(fn ($w) => $w->where('job_title', 'like', "%{$search}%")
+                ->orWhereHas('position', fn ($pq) => $pq->where('title', 'like', "%{$search}%"))))
+            ->when($departmentIds !== [], fn ($q) => $q->whereHas('position', fn ($pq) => $pq->whereIn('department_id', $departmentIds)))
             ->orderBy('position_id')
             ->orderByDesc('version')
             ->paginate(20)
@@ -45,7 +51,8 @@ class JobDescriptionController extends Controller
             'jobDescriptions' => $jobDescriptions,
             'positions' => Position::where('is_active', true)->orderBy('title')->get(),
             'statuses' => JobDescription::STATUSES,
-            'filters' => $request->only(['position_id', 'status']),
+            'departments' => \App\Support\EmployeeFilters::options(['department_id'])['department_id'],
+            'filters' => $request->only(['position_id', 'status']) + ['search' => $search, 'department_id' => $departmentIds],
         ]);
     }
 

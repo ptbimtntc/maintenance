@@ -11,26 +11,13 @@
         <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('competency-gap-analysis.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-4">
                 <input type="hidden" name="filtered" value="1">
-                <select name="maintenance_area_id" class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['maintenance_area_id'] ?? null) ? $activeFieldClass : $defaultFieldClass }}">
-                    <option value="">All Areas</option>
-                    @foreach ($maintenanceAreas as $area)
-                        <option value="{{ $area->id }}" @selected(($filters['maintenance_area_id'] ?? null) == $area->id)>{{ $area->name }}</option>
-                    @endforeach
-                </select>
+                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search employee..."
+                       class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
 
-                <select name="maintenance_team_id" class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['maintenance_team_id'] ?? null) ? $activeFieldClass : $defaultFieldClass }}">
-                    <option value="">All Teams</option>
-                    @foreach ($maintenanceTeams as $team)
-                        <option value="{{ $team->id }}" @selected(($filters['maintenance_team_id'] ?? null) == $team->id)>{{ $team->name }}</option>
-                    @endforeach
-                </select>
+                <x-employee-filters :keys="$orgFilterKeys" :filters="$filters" :options="$orgFilterOptions" />
 
-                <select name="position_id" class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['position_id'] ?? null) ? $activeFieldClass : $defaultFieldClass }}">
-                    <option value="">All Positions</option>
-                    @foreach ($positions as $position)
-                        <option value="{{ $position->id }}" @selected(($filters['position_id'] ?? null) == $position->id)>{{ $position->title }}</option>
-                    @endforeach
-                </select>
+                <x-multi-select-filter name="gap_status" label="All Gap Statuses"
+                    :options="\App\Http\Controllers\CompetencyGapAnalysisController::GAP_STATUSES" :selected="$filters['gap_status'] ?? []" />
 
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>

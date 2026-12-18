@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
-use App\Models\MaintenanceArea;
-use App\Models\MaintenanceTeam;
-use App\Models\Position;
+use App\Support\EmployeeFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -20,8 +18,21 @@ class CompetencyGapAnalysisController extends Controller
      * Training suggestions here are explicitly system-generated - they are
      * not approved training decisions, per the project brief.
      */
+    private const ORG_FILTERS = ['business_unit_id', 'department_id', 'maintenance_area_id', 'maintenance_team_id', 'position_id'];
+
+    /** Gap Status filter values => labels. */
+    public const GAP_STATUSES = [
+        'gap' => 'Has gap',
+        'incomplete' => 'Assessment incomplete',
+        'meets' => 'Meets requirements',
+    ];
+
     public function index(Request $request): View
     {
+        $orgFilters = EmployeeFilters::fromRequest($request, self::ORG_FILTERS);
+        $search = trim($request->string('search')->toString());
+        $gapStatuses = array_values(array_intersect((array) $request->input('gap_status', []), array_keys(self::GAP_STATUSES)));
+
         $employees = Employee::query()
             ->visibleTo($request->user())
             ->with([
@@ -31,9 +42,8 @@ class CompetencyGapAnalysisController extends Controller
                 'maintenanceArea',
                 'maintenanceTeam',
             ])
-            ->when($request->filled('maintenance_area_id'), fn ($q) => $q->where('maintenance_area_id', $request->integer('maintenance_area_id')))
-            ->when($request->filled('maintenance_team_id'), fn ($q) => $q->where('maintenance_team_id', $request->integer('maintenance_team_id')))
-            ->when($request->filled('position_id'), fn ($q) => $q->where('position_id', $request->integer('position_id')))
+            ->search($search)
+            ->tap(fn ($q) => EmployeeFilters::apply($q, $orgFilters))
             ->get();
 
         $employeeSummaries = $employees->map(function (Employee $employee) {
@@ -46,6 +56,15 @@ class CompetencyGapAnalysisController extends Controller
                 'has_incomplete' => $rows->contains(fn ($row) => $row['status'] === 'incomplete'),
             ];
         });
+
+        // Gap Status: "meets" = has requirements, no gap and nothing left unassessed.
+        if ($gapStatuses !== []) {
+            $employeeSummaries = $employeeSummaries->filter(fn ($summary) => collect($gapStatuses)->contains(fn ($status) => match ($status) {
+                'gap' => $summary['has_gap'],
+                'incomplete' => $summary['has_incomplete'],
+                'meets' => $summary['rows']->isNotEmpty() && ! $summary['has_gap'] && ! $summary['has_incomplete'],
+            }))->values();
+        }
 
         $skillBreakdown = $employeeSummaries
             ->flatMap(fn ($summary) => $summary['rows'])
@@ -119,10 +138,9 @@ class CompetencyGapAnalysisController extends Controller
             'areaBreakdown' => $areaBreakdown,
             'trainingRecommendations' => $trainingRecommendations,
             'employeesWithGaps' => $employeeSummaries->where('has_gap', true)->values(),
-            'maintenanceAreas' => MaintenanceArea::where('is_active', true)->orderBy('name')->get(),
-            'maintenanceTeams' => MaintenanceTeam::where('is_active', true)->orderBy('name')->get(),
-            'positions' => Position::where('is_active', true)->orderBy('title')->get(),
-            'filters' => $request->only(['maintenance_area_id', 'maintenance_team_id', 'position_id']),
+            'orgFilterKeys' => self::ORG_FILTERS,
+            'orgFilterOptions' => EmployeeFilters::options(self::ORG_FILTERS),
+            'filters' => ['search' => $search, 'gap_status' => $gapStatuses] + $orgFilters,
         ]);
     }
 }

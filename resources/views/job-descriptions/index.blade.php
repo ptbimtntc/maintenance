@@ -39,6 +39,8 @@ $statusLabels = [
         <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" action="{{ route('job-descriptions.index') }}" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-3">
                 <input type="hidden" name="filtered" value="1">
+                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search job title..."
+                       class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
                 <select name="position_id" class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['position_id'] ?? null) ? $activeFieldClass : $defaultFieldClass }}">
                     <option value="">All Positions</option>
                     @foreach ($positions as $position)
@@ -52,6 +54,8 @@ $statusLabels = [
                         <option value="{{ $status }}" @selected(($filters['status'] ?? null) === $status)>{{ $statusLabels[$status] }}</option>
                     @endforeach
                 </select>
+
+                <x-multi-select-filter name="department_id" label="All Departments" :options="$departments" :selected="$filters['department_id'] ?? []" />
 
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>

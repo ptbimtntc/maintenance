@@ -55,6 +55,10 @@ class OvertimeController extends Controller
 
         $supervisorIds = $this->idList($request->input('supervisor_id'));
         $submissionValues = array_values(array_intersect($this->valueList($request->input('submission')), ['submitted', 'pending']));
+        $statusValues = array_values(array_intersect($this->valueList($request->input('status')), OvertimeEntry::STATUSES));
+        $search = trim($request->string('employee_search')->toString());
+        $dateFrom = $this->dateInput($request, 'date_from');
+        $dateUntil = $this->dateInput($request, 'date_until');
 
         if ($manage) {
             $query = OvertimeEntry::query()->with(['employee.supervisor', 'createdBy']);
@@ -70,6 +74,11 @@ class OvertimeController extends Controller
                     ? $query->whereNotNull('submitted_to_hr_at')
                     : $query->whereNull('submitted_to_hr_at');
             }
+
+            $query->when($statusValues !== [], fn ($q) => $q->whereIn('status', $statusValues))
+                ->when(filled($search), fn ($q) => $q->whereHas('employee', fn ($eq) => $eq->search($search)))
+                ->when($dateFrom, fn ($q) => $q->whereDate('start_at', '>=', $dateFrom))
+                ->when($dateUntil, fn ($q) => $q->whereDate('start_at', '<=', $dateUntil));
 
             $entries = $query->orderByDesc('start_at')->get();
 
@@ -109,7 +118,15 @@ class OvertimeController extends Controller
             'notSubmittedCount' => $entries->whereNull('submitted_to_hr_at')->count(),
             'trendLabels' => $trendLabels,
             'trendValues' => $trendValues,
-            'filters' => ['supervisor_id' => $supervisorIds, 'submission' => $submissionValues],
+            'statusOptions' => collect(OvertimeEntry::STATUSES)->mapWithKeys(fn ($status) => [$status => OvertimeEntry::statusLabel($status)]),
+            'filters' => [
+                'employee_search' => $search,
+                'supervisor_id' => $supervisorIds,
+                'submission' => $submissionValues,
+                'status' => $statusValues,
+                'date_from' => $dateFrom,
+                'date_until' => $dateUntil,
+            ],
         ]);
     }
 

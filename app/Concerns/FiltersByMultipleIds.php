@@ -39,4 +39,14 @@ trait FiltersByMultipleIds
             ->values()
             ->all();
     }
+
+    /**
+     * A Y-m-d date filter value, or null when missing or not a valid date.
+     */
+    private function dateInput(\Illuminate\Http\Request $request, string $key): ?string
+    {
+        $value = $request->string($key)->toString();
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false ? $value : null;
+    }
 }

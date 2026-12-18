@@ -22,6 +22,7 @@ use Illuminate\View\View;
 class TrainingSessionController extends Controller
 {
     use PrunesNotificationLinks;
+    use \App\Concerns\FiltersByMultipleIds;
 
     /**
      * Two views of the same data: a list grouped by month (the original,
@@ -39,7 +40,7 @@ class TrainingSessionController extends Controller
 
         $sessions = TrainingSession::query()
             ->with(['trainingProgram', 'location'])
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->tap(fn ($q) => $this->applyCalendarFilters($q, $request))
             ->orderBy('start_date')
             ->get()
             ->groupBy(fn (TrainingSession $session) => $session->start_date->format('F Y'));
@@ -48,8 +49,44 @@ class TrainingSessionController extends Controller
             'view' => 'list',
             'sessionsByMonth' => $sessions,
             'statuses' => TrainingSession::STATUSES,
-            'filters' => $request->only(['status']),
+            'filters' => $this->calendarFilters($request),
+            ...$this->calendarFilterOptions(),
         ]);
+    }
+
+    /**
+     * Status, program, training category, location and trainer filters shared by the
+     * calendar's list and grid views.
+     */
+    private function calendarFilters(Request $request): array
+    {
+        return [
+            'status' => $request->string('status')->toString(),
+            'training_program_id' => $this->idList($request->input('training_program_id')),
+            'training_category_id' => $this->idList($request->input('training_category_id')),
+            'location_id' => $this->idList($request->input('location_id')),
+            'trainer' => trim($request->string('trainer')->toString()),
+        ];
+    }
+
+    private function applyCalendarFilters($query, Request $request): void
+    {
+        $f = $this->calendarFilters($request);
+
+        $query->when(filled($f['status']), fn ($q) => $q->where('status', $f['status']))
+            ->when($f['training_program_id'] !== [], fn ($q) => $q->whereIn('training_program_id', $f['training_program_id']))
+            ->when($f['training_category_id'] !== [], fn ($q) => $q->whereHas('trainingProgram', fn ($pq) => $pq->whereIn('training_category_id', $f['training_category_id'])))
+            ->when($f['location_id'] !== [], fn ($q) => $q->whereIn('location_id', $f['location_id']))
+            ->when(filled($f['trainer']), fn ($q) => $q->where('trainer_name', 'like', '%'.$f['trainer'].'%'));
+    }
+
+    private function calendarFilterOptions(): array
+    {
+        return [
+            'programOptions' => TrainingProgram::orderBy('title')->pluck('title', 'id'),
+            'categoryOptions' => \App\Models\TrainingCategory::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+            'locationOptions' => Location::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+        ];
     }
 
     private function calendarGrid(Request $request): View
@@ -58,7 +95,7 @@ class TrainingSessionController extends Controller
 
         $sessions = TrainingSession::query()
             ->with(['trainingProgram', 'location'])
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->tap(fn ($q) => $this->applyCalendarFilters($q, $request))
             ->where('start_date', '<=', $month->copy()->endOfMonth())
             ->where('end_date', '>=', $month->copy()->startOfMonth())
             ->orderBy('start_date')
@@ -87,7 +124,8 @@ class TrainingSessionController extends Controller
             'month' => $month,
             'weeks' => $weeks,
             'statuses' => TrainingSession::STATUSES,
-            'filters' => $request->only(['status']),
+            'filters' => $this->calendarFilters($request),
+            ...$this->calendarFilterOptions(),
         ]);
     }
 

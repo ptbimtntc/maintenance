@@ -32,12 +32,16 @@ class UserManagementController extends Controller
         $roles = $this->valueList($request->input('role'));
         $departmentIds = $this->idList($request->input('department_id'));
         $positionIds = $this->idList($request->input('position_id'));
+        $passwordStates = array_values(array_intersect($this->valueList($request->input('password_state')), ['must_change', 'changed']));
+        $linkStates = array_values(array_intersect($this->valueList($request->input('employee_link')), ['linked', 'unlinked']));
 
         $filters = [
             'search' => $search,
             'role' => $roles,
             'department_id' => $departmentIds,
             'position_id' => $positionIds,
+            'password_state' => $passwordStates,
+            'employee_link' => $linkStates,
         ];
 
         $users = User::query()
@@ -48,6 +52,9 @@ class UserManagementController extends Controller
             ->when($roles !== [], fn ($q) => $q->role($roles))
             ->when($departmentIds !== [], fn ($q) => $q->whereHas('employee', fn ($q) => $q->whereIn('department_id', $departmentIds)))
             ->when($positionIds !== [], fn ($q) => $q->whereHas('employee', fn ($q) => $q->whereIn('position_id', $positionIds)))
+            // Both ticked (or neither) = no narrowing.
+            ->when(count($passwordStates) === 1, fn ($q) => $q->where('must_change_password', $passwordStates[0] === 'must_change'))
+            ->when(count($linkStates) === 1, fn ($q) => $linkStates[0] === 'linked' ? $q->whereHas('employee') : $q->whereDoesntHave('employee'))
             ->orderBy('name')
             ->paginate(20)
             ->appends($filters);

@@ -47,10 +47,14 @@ $statusStyles = [
             <x-floating-filter :active-count="collect($filters)->filter(fn ($v) => filled($v))->count()">
                 <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-3">
                 <input type="hidden" name="filtered" value="1">
+                    <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..."
+                           class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium ring-1 ring-brand-200' : 'border-neutral-300 hover:border-accent-400' }}" />
                     <x-multi-select-filter name="supervisor_id" label="All Supervisors"
                         :options="$supervisors->pluck('full_name', 'id')" :selected="$filters['supervisor_id'] ?? []" />
                     <x-multi-select-filter name="submission" label="All"
                         :options="['pending' => 'Not Submitted to HR', 'submitted' => 'Submitted to HR']" :selected="$filters['submission'] ?? []" />
+                    <x-multi-select-filter name="status" label="All Approval Statuses" :options="$statusOptions" :selected="$filters['status'] ?? []" />
+                    <x-date-range-filter label="Overtime date" :from="$filters['date_from'] ?? null" :until="$filters['date_until'] ?? null" />
                     <div class="flex gap-2">
                         <x-button size="sm" type="submit">Filter</x-button>
                         <x-button variant="secondary" size="sm" href="{{ route('overtime.index', ['reset' => 1]) }}">Reset</x-button>

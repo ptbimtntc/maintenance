@@ -127,12 +127,23 @@ class ReportController extends Controller
      */
     public function assessmentHistory(Request $request): View|StreamedResponse|Response
     {
+        $ids = fn (string $key) => collect((array) $request->input($key, []))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->values()->all();
+        $date = fn (string $key) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->string($key)->toString()) ? $request->string($key)->toString() : null;
+        $skillIds = $ids('skill_id');
+        $assessorIds = $ids('assessed_by');
+        $dateFrom = $date('date_from');
+        $dateUntil = $date('date_until');
+
         $query = EmployeeSkillAssessment::query()
             ->with(['employee', 'skill', 'competencyLevel', 'assessedBy'])
             ->when($request->filled('employee_search'), fn ($q) => $q->whereHas(
                 'employee',
                 fn ($eq) => $eq->search($request->string('employee_search')->toString())
-            ));
+            ))
+            ->when($skillIds !== [], fn ($q) => $q->whereIn('skill_id', $skillIds))
+            ->when($assessorIds !== [], fn ($q) => $q->whereIn('assessed_by', $assessorIds))
+            ->when($dateFrom, fn ($q) => $q->whereDate('assessment_date', '>=', $dateFrom))
+            ->when($dateUntil, fn ($q) => $q->whereDate('assessment_date', '<=', $dateUntil));
 
         if ($request->string('export') == 'xlsx') {
             $header = ['Employee', 'Skill', 'Level', 'Assessment Date', 'Assessed By', 'Method'];
@@ -160,7 +171,16 @@ class ReportController extends Controller
 
         return view('reports.assessment-history', [
             'assessments' => $assessments,
-            'filters' => $request->only(['employee_search']),
+            'skillOptions' => Skill::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+            // Only people who have actually assessed someone.
+            'assessorOptions' => \App\Models\User::whereIn('id', EmployeeSkillAssessment::query()->whereNotNull('assessed_by')->select('assessed_by'))
+                ->orderBy('name')->pluck('name', 'id'),
+            'filters' => $request->only(['employee_search']) + [
+                'skill_id' => $skillIds,
+                'assessed_by' => $assessorIds,
+                'date_from' => $dateFrom,
+                'date_until' => $dateUntil,
+            ],
         ]);
     }
 

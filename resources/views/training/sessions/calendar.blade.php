@@ -26,6 +26,11 @@ $sessionStatusStyles = ['scheduled' => 'bg-accent-100 text-accent-800', 'ongoing
                             <option value="{{ $status }}" @selected(($filters['status'] ?? null) === $status)>{{ ucfirst($status) }}</option>
                         @endforeach
                     </select>
+                    <x-multi-select-filter name="training_program_id" label="All Programs" :options="$programOptions" :selected="$filters['training_program_id'] ?? []" />
+                    <x-multi-select-filter name="training_category_id" label="All Training Categories" :options="$categoryOptions" :selected="$filters['training_category_id'] ?? []" />
+                    <x-multi-select-filter name="location_id" label="All Locations" :options="$locationOptions" :selected="$filters['location_id'] ?? []" />
+                    <input type="text" name="trainer" value="{{ $filters['trainer'] ?? '' }}" placeholder="Trainer name..."
+                           class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['trainer'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('training.calendar', ['reset' => 1] + ['view' => $view]) }}">Reset</x-button>
                 </form>

@@ -43,6 +43,8 @@ $statusLabels = [
                 <x-multi-select-filter name="skill_category_id" label="All Skill Categories"
                     :options="$skillCategories->pluck('name', 'id')" :selected="$filters['skill_category_id'] ?? []" />
 
+                <x-employee-filters :keys="$extraFilterKeys" :filters="$filters" :options="$extraFilterOptions" />
+
                 <div class="col-span-1 flex gap-2 sm:col-span-2 lg:col-span-5">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('skill-matrix.index', ['reset' => 1]) }}">Reset</x-button>

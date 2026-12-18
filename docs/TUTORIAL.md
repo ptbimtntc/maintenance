@@ -289,7 +289,7 @@ Bagan organisasi berbasis foto dari hierarki supervisor. Ada dua tampilan lewat 
 - Agar teks tidak terlalu kecil, penyesuaian otomatis berhenti di **40%**. Bila bagan masih lebih besar dari layar (misalnya setelah **Expand all**), muncul keterangan di bawah bagan: geser, atau perkecil manual dengan **−**.
 - Tiap kotak menampilkan foto/inisial, NIK, nama, dan Skill Position.
 - **Biru** = Blue Collar, **putih** = White Collar Management.
-- Filter berdasarkan Business Unit, Department, dan Employment Type; legenda menampilkan jumlah tenaga kerja.
+- Filter berdasarkan Business Unit, Department, Employment Type, **Maintenance Area**, **Maintenance Team**, **Position**, dan **Shift**; legenda menampilkan jumlah tenaga kerja.
 - Tim teknisi menampilkan jumlah per trade.
 - Cakupan yang terlihat mengikuti hierarki (HR/Admin melihat seluruh perusahaan).
 <!-- /only -->
@@ -348,7 +348,7 @@ Pencatatan lembur oleh atasan untuk bawahan langsungnya.
 3. Jika disetujui, entri dapat diedit lalu otomatis terkunci kembali.
 
 **Pengelola Overtime**
-- Filter **Supervisor** dan **Status Submission** bisa memilih lebih dari satu nilai sekaligus.
+- Filter: **cari karyawan**, **Supervisor**, **Status Submission**, **Approval Status** (*Locked*, *Edit Requested*, *Edit Approved*), dan rentang **tanggal lembur**. Filter pilihan bisa memilih lebih dari satu nilai sekaligus.
 - Grafik *Overtime Trend* 6 bulan terakhir.
 - **Export Selected (.xlsx)** dan **Mark Selected as Submitted to HR**. Tanpa pilihan, tombol memproses semua entri yang belum diserahkan.
 <!-- /only -->
@@ -368,6 +368,8 @@ Alur versi: **Draft → Pending Review → Active → Archived**.
 5. **Archive** versi yang tidak dipakai lagi.
 
 Job description aktif tampil di tab *Job Description* pada profil karyawan.
+
+Filter daftar: **cari judul**, **Position**, **Status**, dan **Department** (departemen posisi).
 <!-- /only -->
 
 <!-- only:skills -->
@@ -385,13 +387,15 @@ Halaman landing berisi:
 ### Skill Matrix
 Matriks karyawan × skill yang membandingkan level saat ini dengan level yang disyaratkan.
 - **Gap = required − current.**
-- Filter berdasarkan area, tim, posisi, kategori skill — tiap filter bisa memilih lebih dari satu nilai sekaligus.
+- Filter berdasarkan cari karyawan, area, tim, posisi, kategori skill, **Business Unit**, **Department**, **Shift**, dan **Supervisor** — tiap filter pilihan bisa memilih lebih dari satu nilai sekaligus.
 - Status per karyawan: *Meets*, *Development Required*, *Assessment Incomplete*, *No Requirements Defined*.
 <!-- /only -->
 
 <!-- only:competency-gap -->
 ### Competency Gap Analysis
 Rangkuman gap tingkat departemen: skill dengan gap terbesar, posisi dan area yang paling butuh pengembangan, daftar karyawan yang punya gap, serta **saran training** (hanya saran, bukan keputusan yang disetujui).
+
+Filter: **cari karyawan**, Business Unit, Department, Maintenance Area, Maintenance Team, Position, dan **Gap Status** (*Has gap*, *Assessment incomplete*, *Meets requirements*) — semuanya bisa memilih lebih dari satu nilai, dan seluruh angka di halaman mengikuti filter.
 <!-- /only -->
 
 ---
@@ -401,7 +405,7 @@ Rangkuman gap tingkat departemen: skill dengan gap terbesar, posisi dan area yan
 
 <!-- only:training-management -->
 ### Training Management
-**Program** — buat program training: kategori, tipe, penyedia, biaya, durasi, dan skill terkait.
+**Program** — buat program training: kategori, tipe, penyedia, biaya, durasi, dan skill terkait. Daftar program bisa difilter: **cari judul/kode**, Category, Status, **Training Type**, **Internal/External**, dan **Provider**.
 
 **Sesi (jadwal)**
 1. Buka program → **Create Session**; isi tanggal (selesai tidak boleh sebelum mulai) dan kapasitas maksimum.
@@ -426,25 +430,25 @@ Bila sesi training yang Anda ikuti punya kuis, Anda akan mengerjakannya sebagai 
 
 <!-- only:training-calendar -->
 ### Training Calendar
-Melihat jadwal dalam dua tampilan: **list** dan **grid bulanan** (navigasi antar bulan).
+Melihat jadwal dalam dua tampilan: **list** dan **grid bulanan** (navigasi antar bulan). Filter: Status, **Program**, **Training Category**, **Location**, dan **nama trainer**.
 <!-- /only -->
 
 <!-- only:training-records -->
 ### Training Records
-Riwayat training per karyawan: program, tanggal, jam, kehadiran/status, skor/hasil, level kompetensi sebelum–sesudah, dan referensi sertifikat. Ada indeks global yang bisa dicari, difilter (**Completion Status**, bisa pilih lebih dari satu), impor, dan ekspor. Total jam training tampil di profil karyawan.
+Riwayat training per karyawan: program, tanggal, jam, kehadiran/status, skor/hasil, level kompetensi sebelum–sesudah, dan referensi sertifikat. Ada indeks global yang bisa dicari, difilter (**cari karyawan**, **Completion Status**, **Program**, **Training Category**, **Maintenance Team**, dan rentang **tanggal training**), impor, dan ekspor. Total jam training tampil di profil karyawan.
 <!-- /only -->
 
 <!-- only:certificates -->
 ### Certificates
 - **Menambah** — dari profil karyawan (tab Certificates) atau impor massal. Isi tipe, nomor, penerbit, tanggal terbit dan kedaluwarsa, lalu unggah file (**PDF/JPG/PNG, maks 5 MB**). File disimpan privat dan hanya bisa diunduh lewat aplikasi oleh pihak yang berhak.
 - **Status** dihitung otomatis dari tanggal kedaluwarsa: *Valid*, *Expiring Soon*, *Expired*, *No Expiry*, *Pending Verification*. Sertifikat yang sekadar diunggah tidak otomatis dianggap valid.
-- Filter **Certificate Type** dan **Status** bisa memilih lebih dari satu nilai sekaligus (begitu juga **Maintenance Team** di halaman Recertification).
+- Filter: **cari karyawan**, **Certificate Type**, **Status**, **Maintenance Team**, **Department**, dan rentang **tanggal kedaluwarsa** (From/Until). Filter pilihan bisa memilih lebih dari satu nilai sekaligus.
 - **Verifikasi publik** — halaman publik (tanpa login) untuk memverifikasi sertifikat lewat QR.
 <!-- /only -->
 
 <!-- only:recertification -->
 ### Recertification
-Daftar sertifikat yang perlu diperbarui. Pilih rentang waktu (termasuk *Already overdue* dan *All certificates with an expiry date*), lihat *Days Remaining*, buka sertifikat, dan **Export XLSX**.
+Daftar sertifikat yang perlu diperbarui. Pilih rentang waktu (termasuk *Already overdue* dan *All certificates with an expiry date*), lihat *Days Remaining*, buka sertifikat, dan **Export XLSX**. Filter: **cari karyawan**, **Maintenance Team**, **Department**, dan **Certificate Type**. Status sertifikat dipilih lewat rentang waktu di atas (30/60/90 hari, *Already overdue*, *All*).
 <!-- /only -->
 
 <!-- only:signatories -->
@@ -454,7 +458,7 @@ Daftar penandatangan yang dipakai pada sertifikat. Tambah/ubah lewat formulir di
 
 <!-- only:development-plans -->
 ### Development Plans
-Rencana pengembangan per karyawan: tujuan, gap kompetensi terkait, level saat ini vs target, jenis aksi (training formal, OJT, coaching, mentoring, job rotation, self-learning, practical assessment, cross-training, sertifikasi), mentor, rekomendasi program, prioritas, status, progres, dan catatan manajer/karyawan. Dibuat dari profil karyawan atau halaman indeks. Filter **Status** dan **Priority** di halaman indeks bisa memilih lebih dari satu nilai sekaligus.
+Rencana pengembangan per karyawan: tujuan, gap kompetensi terkait, level saat ini vs target, jenis aksi (training formal, OJT, coaching, mentoring, job rotation, self-learning, practical assessment, cross-training, sertifikasi), mentor, rekomendasi program, prioritas, status, progres, dan catatan manajer/karyawan. Dibuat dari profil karyawan atau halaman indeks. Filter di halaman indeks: **cari karyawan**, **Status**, **Priority**, **Development Action** (jenis aksi), **Mentor**, dan **Maintenance Team** — filter pilihan bisa memilih lebih dari satu nilai sekaligus.
 <!-- /only -->
 
 ---
@@ -517,7 +521,7 @@ Di komputer dengan mouse, kartu atau slot yang ditunjuk kursor sedikit membesar 
 Pusat laporan. Sebagian laporan membuka modul yang sudah ada dengan filter dan opsi ekspor; yang lain berdiri sendiri:
 - **Training Hours** (per karyawan dan per departemen)
 - **Employee Development Summary**
-- **Assessment History** (seluruh log penilaian kompetensi, bisa impor)
+- **Assessment History** (seluruh log penilaian kompetensi, bisa impor) — filter: cari karyawan, **Skill**, **Assessor** (penilai), dan rentang **tanggal penilaian**; ekspor mengikuti filter.
 - **Combined export** (laporan gabungan modul)
 
 Ekspor tersedia dalam **CSV** dan **XLSX** untuk Employees, Certificates, Training Records, Training Hours, dan Assessment History.
@@ -545,7 +549,7 @@ Pengaturan aplikasi, saat ini:
 
 <!-- only:admin -->
 ### Audit Log *(Administrator)*
-Catatan perubahan yang tidak bisa dihapus: siapa membuat/mengubah/menghapus data, kapan, dan field apa yang berubah. Mencakup karyawan, sertifikat, penilaian skill, job description, training record, dan development plan.
+Catatan perubahan yang tidak bisa dihapus: siapa membuat/mengubah/menghapus data, kapan, dan field apa yang berubah. Mencakup karyawan, sertifikat, penilaian skill, job description, training record, dan development plan. Filter: Record Type, Action, **User** (siapa yang mengubah), dan rentang **tanggal**.
 <!-- /only -->
 
 <!-- only:admin -->
@@ -570,7 +574,7 @@ Daftar semua email yang dikirim aplikasi (notifikasi otomatis, pengingat sertifi
 3. Opsional: pilih **Link to Employee Record** (hanya karyawan yang belum punya akun) agar akun terhubung ke data karyawan. Bisa juga dihubungkan belakangan lewat form Employee.
 4. Simpan; akun langsung dapat dipakai login.
 
-Gunakan kotak **pencarian nama/email** di atas daftar untuk cepat menemukan pengguna (bisa dikombinasikan dengan filter role, departemen, dan posisi).
+Gunakan kotak **pencarian nama/email** di atas daftar untuk cepat menemukan pengguna (bisa dikombinasikan dengan filter role, departemen, posisi, **status password** — masih harus ganti / sudah diganti — dan **tertaut ke karyawan** atau tidak).
 
 **Mengubah pengguna** — buka **Edit**:
 - ubah role,
@@ -633,6 +637,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-18 | Filter tambahan di Organization Chart, Skill Matrix, Competency Gap Analysis, Training Programs/Calendar/Records, Certificates, Recertification, Development Plans, Overtime, Job Descriptions, Assessment History, User Management, dan Audit Log (lihat bagian masing-masing). |
 | 2026-12-18 | **Tombol filter melayang** dan **filter diingat** diterapkan di semua halaman daftar yang punya filter (kecuali Shift Comm); isi halaman memberi ruang di sisi tombol agar tombol tidak menutupi tombol halaman. |
 | 2026-12-18 | Employees: filter baru **Department, Maintenance Area, Maintenance Team, Position, Skill Position, Workforce Category, Gender**. |
 | 2026-12-18 | Employees: filter yang terakhir dipakai **diingat** saat kembali ke halaman (hapus dengan **Reset**); tombol filter melayang kini default di **kanan atas**, tidak lagi terbuka saat digeser, dan bisa ditutup dengan klik tombolnya lagi. |

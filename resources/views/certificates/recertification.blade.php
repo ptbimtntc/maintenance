@@ -66,6 +66,8 @@ $windowLabels = [
                 <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..." class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
                 <x-multi-select-filter name="maintenance_team_id" label="All Teams"
                     :options="$maintenanceTeams->pluck('name', 'id')" :selected="$filters['maintenance_team_id'] ?? []" />
+                <x-multi-select-filter name="department_id" label="All Departments"
+                    :options="$departments" :selected="$filters['department_id'] ?? []" />
                 <x-multi-select-filter name="certificate_type_id" label="All Types"
                     :options="$certificateTypes->pluck('name', 'id')" :selected="$filters['certificate_type_id'] ?? []" />
                 <div class="flex gap-2">

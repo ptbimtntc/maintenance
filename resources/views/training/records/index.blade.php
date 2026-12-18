@@ -53,6 +53,10 @@ $completionStyles = ['completed' => 'bg-success-100 text-success-800', 'incomple
                 <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..." class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? $activeFieldClass : $defaultFieldClass }}" />
                 <x-multi-select-filter name="completion_status" label="All Completion Statuses"
                     :options="collect($completionStatuses)->mapWithKeys(fn ($s) => [$s => ucfirst($s)])" :selected="$filters['completion_status'] ?? []" />
+                <x-multi-select-filter name="training_program_id" label="All Programs" :options="$programs" :selected="$filters['training_program_id'] ?? []" />
+                <x-multi-select-filter name="training_category_id" label="All Training Categories" :options="$categories" :selected="$filters['training_category_id'] ?? []" />
+                <x-multi-select-filter name="maintenance_team_id" label="All Maintenance Teams" :options="$teams" :selected="$filters['maintenance_team_id'] ?? []" />
+                <x-date-range-filter label="Training date" :from="$filters['date_from'] ?? null" :until="$filters['date_until'] ?? null" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('training.records.index', ['reset' => 1]) }}">Reset</x-button>

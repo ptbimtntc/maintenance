@@ -24,12 +24,21 @@ class TrainingProgramController extends Controller
     {
         $statuses = $this->valueList($request->input('status'));
         $categoryIds = $this->idList($request->input('training_category_id'));
+        $typeIds = $this->idList($request->input('training_type_id'));
+        $providerIds = $this->idList($request->input('training_provider_id'));
+        $delivery = array_values(array_intersect($this->valueList($request->input('delivery')), ['internal', 'external']));
+        $search = trim($request->string('search')->toString());
 
         $programs = TrainingProgram::query()
             ->with(['trainingCategory', 'trainingType'])
             ->withCount('sessions')
             ->when($statuses !== [], fn ($q) => $q->whereIn('status', $statuses))
             ->when($categoryIds !== [], fn ($q) => $q->whereIn('training_category_id', $categoryIds))
+            ->when($typeIds !== [], fn ($q) => $q->whereIn('training_type_id', $typeIds))
+            ->when($providerIds !== [], fn ($q) => $q->whereIn('training_provider_id', $providerIds))
+            // Both ticked = no narrowing.
+            ->when(count($delivery) === 1, fn ($q) => $q->where('is_internal', $delivery[0] === 'internal'))
+            ->when(filled($search), fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")))
             ->orderBy('title')
             ->paginate(15)
             ->withQueryString();
@@ -38,7 +47,16 @@ class TrainingProgramController extends Controller
             'programs' => $programs,
             'categories' => TrainingCategory::where('is_active', true)->orderBy('name')->get(),
             'statuses' => TrainingProgram::STATUSES,
-            'filters' => ['status' => $statuses, 'training_category_id' => $categoryIds],
+            'types' => \App\Models\TrainingType::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+            'providers' => \App\Models\TrainingProvider::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
+            'filters' => [
+                'search' => $search,
+                'status' => $statuses,
+                'training_category_id' => $categoryIds,
+                'training_type_id' => $typeIds,
+                'training_provider_id' => $providerIds,
+                'delivery' => $delivery,
+            ],
         ]);
     }
 

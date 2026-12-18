@@ -17,10 +17,15 @@ $statusStyles = ['not_started' => 'bg-neutral-100 text-neutral-600', 'in_progres
         <x-floating-filter :active-count="$filterActiveCount">
             <form method="GET" class="grid grid-cols-1 gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm sm:grid-cols-3">
                 <input type="hidden" name="filtered" value="1">
+                <input type="text" name="employee_search" value="{{ $filters['employee_search'] ?? '' }}" placeholder="Search employee..."
+                       class="rounded-md text-sm py-1.5 transition focus:border-brand-500 focus:ring-brand-500 {{ filled($filters['employee_search'] ?? null) ? 'border-brand-300 bg-brand-50 text-brand-800 font-medium ring-1 ring-brand-200' : 'border-neutral-300 hover:border-accent-400' }}" />
                 <x-multi-select-filter name="status" label="All Statuses"
                     :options="collect($statuses)->mapWithKeys(fn ($s) => [$s => ucwords(str_replace('_', ' ', $s))])" :selected="$filters['status'] ?? []" />
                 <x-multi-select-filter name="priority" label="All Priorities"
                     :options="collect($priorities)->mapWithKeys(fn ($p) => [$p => ucfirst($p)])" :selected="$filters['priority'] ?? []" />
+                <x-multi-select-filter name="development_action" label="All Development Actions" :options="$actions" :selected="$filters['development_action'] ?? []" />
+                <x-multi-select-filter name="mentor_employee_id" label="All Mentors" :options="$mentors" :selected="$filters['mentor_employee_id'] ?? []" />
+                <x-multi-select-filter name="maintenance_team_id" label="All Maintenance Teams" :options="$teams" :selected="$filters['maintenance_team_id'] ?? []" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('development-plans.index', ['reset' => 1]) }}">Reset</x-button>

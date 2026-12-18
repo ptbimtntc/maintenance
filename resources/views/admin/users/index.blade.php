@@ -33,6 +33,12 @@
                 <x-multi-select-filter name="position_id" label="All Positions"
                     :options="$positions->pluck('title', 'id')" :selected="$filters['position_id'] ?? []" />
 
+                <x-multi-select-filter name="password_state" label="All Password Statuses"
+                    :options="['must_change' => 'Must change password', 'changed' => 'Password changed']" :selected="$filters['password_state'] ?? []" />
+
+                <x-multi-select-filter name="employee_link" label="Linked & unlinked"
+                    :options="['linked' => 'Linked to an employee', 'unlinked' => 'Not linked to an employee']" :selected="$filters['employee_link'] ?? []" />
+
                 <div class="col-span-1 flex gap-2 sm:col-span-2 lg:col-span-4">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('admin.users.index', ['reset' => 1]) }}">Reset</x-button>

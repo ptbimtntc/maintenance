@@ -21,6 +21,8 @@ $actionStyles = ['created' => 'bg-success-100 text-success-800', 'updated' => 'b
                     :options="collect($auditableTypes)->mapWithKeys(fn ($t) => [$t => class_basename($t)])" :selected="$filters['auditable_type'] ?? []" />
                 <x-multi-select-filter name="action" label="All Actions"
                     :options="['created' => 'Created', 'updated' => 'Updated', 'deleted' => 'Deleted']" :selected="$filters['action'] ?? []" />
+                <x-multi-select-filter name="user_id" label="All Users" :options="$userOptions" :selected="$filters['user_id'] ?? []" />
+                <x-date-range-filter label="Date" :from="$filters['date_from'] ?? null" :until="$filters['date_until'] ?? null" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('audit-logs.index', ['reset' => 1]) }}">Reset</x-button>

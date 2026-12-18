@@ -61,6 +61,9 @@ $statusStyles = [
                     :options="$certificateTypes->pluck('name', 'id')" :selected="$filters['certificate_type_id'] ?? []" />
                 <x-multi-select-filter name="status" label="All Statuses"
                     :options="$statusLabels" :selected="$filters['status'] ?? []" />
+                <x-employee-filters :keys="['maintenance_team_id', 'department_id']" :filters="$filters" :options="$orgFilterOptions" />
+                <x-date-range-filter label="Expiry date" from-name="expiry_from" until-name="expiry_until"
+                    :from="$filters['expiry_from'] ?? null" :until="$filters['expiry_until'] ?? null" />
                 <div class="flex gap-2">
                     <x-button size="sm" type="submit">Filter</x-button>
                     <x-button variant="secondary" size="sm" href="{{ route('certificates.index', ['reset' => 1]) }}">Reset</x-button>

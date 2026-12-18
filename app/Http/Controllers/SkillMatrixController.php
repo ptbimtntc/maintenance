@@ -9,11 +9,15 @@ use App\Models\MaintenanceTeam;
 use App\Models\Position;
 use App\Models\Skill;
 use App\Models\SkillCategory;
+use App\Support\EmployeeFilters;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class SkillMatrixController extends Controller
 {
+    /** Organisational filters on top of area/team/position (see EmployeeFilters). */
+    private const EXTRA_FILTERS = ['business_unit_id', 'department_id', 'shift_id', 'supervisor_id'];
+
     use \App\Concerns\ExportsSpreadsheet;
     use \App\Concerns\FiltersByMultipleIds;
 
@@ -33,6 +37,7 @@ class SkillMatrixController extends Controller
         $maintenanceTeamIds = $this->idList($request->input('maintenance_team_id'));
         $positionIds = $this->idList($request->input('position_id'));
         $skillCategoryIds = $this->idList($request->input('skill_category_id'));
+        $orgFilters = EmployeeFilters::fromRequest($request, self::EXTRA_FILTERS);
 
         $employees = Employee::query()
             ->visibleTo($request->user())
@@ -41,8 +46,8 @@ class SkillMatrixController extends Controller
             ->when($maintenanceTeamIds !== [], fn ($q) => $q->whereIn('maintenance_team_id', $maintenanceTeamIds))
             ->when($positionIds !== [], fn ($q) => $q->whereIn('position_id', $positionIds))
             ->search($request->string('search')->toString())
-            ->orderBy('full_name')
-            ;
+            ->tap(fn ($q) => EmployeeFilters::apply($q, $orgFilters))
+            ->orderBy('full_name');
 
         $employees = $exporting ? $employees->get() : $employees->paginate(15)->withQueryString();
 
@@ -124,7 +129,9 @@ class SkillMatrixController extends Controller
                 'maintenance_team_id' => $maintenanceTeamIds,
                 'position_id' => $positionIds,
                 'skill_category_id' => $skillCategoryIds,
-            ],
+            ] + $orgFilters,
+            'extraFilterKeys' => self::EXTRA_FILTERS,
+            'extraFilterOptions' => EmployeeFilters::options(self::EXTRA_FILTERS, $request->user()),
         ]);
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Certificate;
 use App\Models\CertificateType;
 use App\Models\Employee;
 use App\Models\MaintenanceTeam;
+use App\Support\EmployeeFilters;
 use App\Models\Skill;
 use App\Models\TrainingProgram;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,9 @@ class CertificateController extends Controller
     {
         $certificateTypeIds = $this->idList($request->input('certificate_type_id'));
         $statuses = $this->valueList($request->input('status'));
+        $orgFilters = EmployeeFilters::fromRequest($request, ['maintenance_team_id', 'department_id']);
+        $expiryFrom = $this->dateInput($request, 'expiry_from');
+        $expiryUntil = $this->dateInput($request, 'expiry_until');
 
         $query = Certificate::query()
             ->whereHas('employee', fn ($eq) => $eq->visibleTo($request->user()))
@@ -69,7 +73,10 @@ class CertificateController extends Controller
                 'employee',
                 fn ($eq) => $eq->search($request->string('employee_search')->toString())
             ))
-            ->when($certificateTypeIds !== [], fn ($q) => $q->whereIn('certificate_type_id', $certificateTypeIds));
+            ->when($certificateTypeIds !== [], fn ($q) => $q->whereIn('certificate_type_id', $certificateTypeIds))
+            ->when($expiryFrom, fn ($q) => $q->whereDate('expiry_date', '>=', $expiryFrom))
+            ->when($expiryUntil, fn ($q) => $q->whereDate('expiry_date', '<=', $expiryUntil))
+            ->tap(fn ($q) => EmployeeFilters::apply($q, $orgFilters, 'employee'));
 
         $today = now()->startOfDay();
         $soonCutoff = $today->copy()->addDays(Certificate::expiringSoonDays());
@@ -113,7 +120,10 @@ class CertificateController extends Controller
                 'employee_search' => $request->string('employee_search')->toString(),
                 'certificate_type_id' => $certificateTypeIds,
                 'status' => $statuses,
-            ],
+                'expiry_from' => $expiryFrom,
+                'expiry_until' => $expiryUntil,
+            ] + $orgFilters,
+            'orgFilterOptions' => EmployeeFilters::options(['maintenance_team_id', 'department_id']),
         ]);
     }
 
@@ -134,6 +144,7 @@ class CertificateController extends Controller
 
         $maintenanceTeamIds = $this->idList($request->input('maintenance_team_id'));
         $certificateTypeIds = $this->idList($request->input('certificate_type_id'));
+        $departmentIds = $this->idList($request->input('department_id'));
 
         $scoped = fn () => Certificate::query()
             ->whereHas('employee', fn ($eq) => $eq->visibleTo($request->user()))
@@ -142,6 +153,10 @@ class CertificateController extends Controller
             ->when($maintenanceTeamIds !== [], fn ($q) => $q->whereHas(
                 'employee',
                 fn ($eq) => $eq->whereIn('maintenance_team_id', $maintenanceTeamIds)
+            ))
+            ->when($departmentIds !== [], fn ($q) => $q->whereHas(
+                'employee',
+                fn ($eq) => $eq->whereIn('department_id', $departmentIds)
             ))
             ->when($certificateTypeIds !== [], fn ($q) => $q->whereIn('certificate_type_id', $certificateTypeIds))
             ->when($request->filled('employee_search'), fn ($q) => $q->whereHas(
@@ -193,8 +208,10 @@ class CertificateController extends Controller
             'filters' => [
                 'maintenance_team_id' => $maintenanceTeamIds,
                 'certificate_type_id' => $certificateTypeIds,
+                'department_id' => $departmentIds,
                 'employee_search' => $request->string('employee_search')->toString(),
             ],
+            'departments' => EmployeeFilters::options(['department_id'])['department_id'],
         ]);
     }
 

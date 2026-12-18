@@ -24,11 +24,17 @@ class AuditLogController extends Controller
 
         $types = $this->valueList($request->input('auditable_type'));
         $actions = $this->valueList($request->input('action'));
+        $userIds = $this->idList($request->input('user_id'));
+        $dateFrom = $this->dateInput($request, 'date_from');
+        $dateUntil = $this->dateInput($request, 'date_until');
 
         $logs = AuditLog::query()
             ->with('user')
             ->when($types !== [], fn ($q) => $q->whereIn('auditable_type', $types))
             ->when($actions !== [], fn ($q) => $q->whereIn('action', $actions))
+            ->when($userIds !== [], fn ($q) => $q->whereIn('user_id', $userIds))
+            ->when($dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateUntil, fn ($q) => $q->whereDate('created_at', '<=', $dateUntil))
             ->orderByDesc('created_at')
             ->paginate(30)
             ->withQueryString();
@@ -36,7 +42,16 @@ class AuditLogController extends Controller
         return view('audit-logs.index', [
             'logs' => $logs,
             'auditableTypes' => $auditableTypes,
-            'filters' => ['auditable_type' => $types, 'action' => $actions],
+            // Only people who appear in the log.
+            'userOptions' => \App\Models\User::whereIn('id', AuditLog::query()->whereNotNull('user_id')->select('user_id'))
+                ->orderBy('name')->pluck('name', 'id'),
+            'filters' => [
+                'auditable_type' => $types,
+                'action' => $actions,
+                'user_id' => $userIds,
+                'date_from' => $dateFrom,
+                'date_until' => $dateUntil,
+            ],
         ]);
     }
 }

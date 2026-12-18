@@ -8,6 +8,10 @@ use App\Models\BusinessUnit;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmploymentType;
+use App\Models\MaintenanceArea;
+use App\Models\MaintenanceTeam;
+use App\Models\Position;
+use App\Models\Shift;
 use App\Models\Scopes\ExcludePlantManagerScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -96,15 +100,24 @@ class OrganizationChartController extends Controller
             ? $this->idList($request->input('employment_type_id'))
             : $this->defaultIds($employmentTypes, self::DEFAULT_EMPLOYMENT_TYPES);
 
+        $areaIds = $this->idList($request->input('maintenance_area_id'));
+        $teamIds = $this->idList($request->input('maintenance_team_id'));
+        $positionIds = $this->idList($request->input('position_id'));
+        $shiftIds = $this->idList($request->input('shift_id'));
+
         $search = trim((string) $request->input('search', ''));
         $filters = [
             'search' => $search,
             'business_unit_id' => $businessUnitIds,
             'department_id' => $departmentIds,
             'employment_type_id' => $employmentTypeIds,
+            'maintenance_area_id' => $areaIds,
+            'maintenance_team_id' => $teamIds,
+            'position_id' => $positionIds,
+            'shift_id' => $shiftIds,
         ];
         $filtered = filled($search) || $businessUnitIds !== [] || $departmentIds !== []
-            || $employmentTypeIds !== [];
+            || $employmentTypeIds !== [] || $areaIds !== [] || $teamIds !== [] || $positionIds !== [] || $shiftIds !== [];
         $highlightIds = collect();
         $legendSource = $employees;
 
@@ -116,7 +129,11 @@ class OrganizationChartController extends Controller
                 ))
                 ->when($businessUnitIds !== [], fn (Collection $collection) => $collection->whereIn('business_unit_id', $businessUnitIds))
                 ->when($departmentIds !== [], fn (Collection $collection) => $collection->whereIn('department_id', $departmentIds))
-                ->when($employmentTypeIds !== [], fn (Collection $collection) => $collection->whereIn('employment_type_id', $employmentTypeIds));
+                ->when($employmentTypeIds !== [], fn (Collection $collection) => $collection->whereIn('employment_type_id', $employmentTypeIds))
+                ->when($areaIds !== [], fn (Collection $collection) => $collection->whereIn('maintenance_area_id', $areaIds))
+                ->when($teamIds !== [], fn (Collection $collection) => $collection->whereIn('maintenance_team_id', $teamIds))
+                ->when($positionIds !== [], fn (Collection $collection) => $collection->whereIn('position_id', $positionIds))
+                ->when($shiftIds !== [], fn (Collection $collection) => $collection->whereIn('shift_id', $shiftIds));
 
             // Only a name/NIK search singles people out; a business unit or
             // department scope matches whole groups, where highlighting
@@ -169,6 +186,10 @@ class OrganizationChartController extends Controller
             'businessUnits' => $businessUnits,
             'departments' => $departments,
             'employmentTypes' => $employmentTypes,
+            'maintenanceAreas' => MaintenanceArea::where('is_active', true)->orderBy('name')->get(),
+            'maintenanceTeams' => MaintenanceTeam::where('is_active', true)->orderBy('name')->get(),
+            'positions' => Position::where('is_active', true)->orderBy('title')->get(),
+            'shifts' => Shift::where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
