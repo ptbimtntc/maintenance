@@ -321,6 +321,8 @@ Plant Manager (pemimpin tertinggi) **tidak muncul** di daftar Employees maupun t
 ### PM Motor Vacuum
 Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan siklus PM 30 minggu. Pencarian No. Motor memakai nomor motor persis seperti tersimpan di database, tanpa penambahan prefix. No. Mesin hanya sebagai lokasi tetap motor; nomor ini tidak dapat diubah melalui import, form pertukaran, atau instalasi kembali. Status PM hanya **HOLD**, **OPEN**, atau **MISS**.
 
+Pada motor berstatus **HOLD**, tersedia tombol **Emergency Motor Replacement** untuk mengganti motor yang rusak sebelum jadwal PM H-14. Form emergency memakai alur yang sama dengan pertukaran PM: pilih motor SPARE, isi tanggal pelepasan dan instalasi, serta Order Number. Order Number emergency maksimal 10 digit angka. Setelah dikonfirmasi, motor lama menjadi SPARE, motor pengganti menjadi RUNNING pada mesin asal, dan siklus PM motor pengganti dimulai berdasarkan tanggal instalasinya. Transaksi emergency tetap tercatat terpisah dari PM reguler dan tidak mengubah jadwal PM motor lain maupun memajukan status HOLD menjadi OPEN.
+
 **Memulai pertukaran PM**
 1. Klik motor lama yang berstatus OPEN atau MISS dan memiliki nomor mesin.
 2. Sistem menampilkan nomor motor lama, nomor mesin asal, pilihan motor SPARE, tanggal pelepasan, tanggal instalasi spare, serta Order Number yang wajib diisi.
@@ -647,6 +649,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-22 | PM Motor Vacuum: tombol Emergency Motor Replacement ditambahkan untuk motor HOLD, dengan Order Number emergency maksimal 10 digit dan pencatatan tipe transaksi emergency. |
 | 2026-12-18 | Menu **Master Data** (departemen, divisi, shift, machine database, Shift Comm Parameters, dll.) dipindah dari grup *People & Organization* ke grup *Insights & System* di sidebar. |
 | 2026-12-18 | Organization Chart: tampilan baru **Wall** untuk TV, berisi slide per tim dengan mozaik foto, Play/Pause otomatis, dan **TV mode** layar penuh. |
 | 2026-12-18 | Profil: bila foto akun belum diunggah, foto dari data Employee yang terhubung otomatis dipakai di Profile dan menu pengguna. |

@@ -62,7 +62,7 @@ $partsPayload = $parts->map(fn ($p) => [
             </dl>
         </div>
 
-        {{-- Form A & C: Pertukaran Motor untuk PM (only when OPEN/MISS and no active PM in workshop) --}}
+        {{-- Pertukaran Motor untuk PM (OPEN/MISS) atau emergency replacement (HOLD) --}}
         @can('performPm', $motor)
             @if ($motor->isPmActionable($today) && ! $activePm && ! $awaitingReinstallPm && $motor->machine_no)
                 <div class="rounded-lg border border-amber-200 bg-white p-6 shadow-md">
@@ -73,6 +73,7 @@ $partsPayload = $parts->map(fn ($p) => [
 
                     <form method="POST" action="{{ route('reliability.pm-motor-vacuum.swap', $motor) }}" class="space-y-4">
                         @csrf
+                        <input type="hidden" name="transaction_type" value="PM">
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <x-input-label value="No. Motor Diturunkan untuk PM" />
@@ -118,6 +119,70 @@ $partsPayload = $parts->map(fn ($p) => [
 
                         <div class="flex justify-end">
                             <x-primary-button type="submit">Simpan Pertukaran &amp; Mulai PM</x-primary-button>
+                        </div>
+                    </form>
+                </div>
+            @elseif ($pmStatus === \App\Models\VacuumMotor::PM_HOLD && ! $activePm && ! $awaitingReinstallPm && $motor->machine_no)
+                <div x-data="{ emergencyOpen: false }" class="rounded-lg border border-red-200 bg-white p-6 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-semibold text-neutral-900">Emergency Motor Replacement</h2>
+                            <p class="mt-1 text-xs text-neutral-500">Tersedia untuk motor HOLD yang mengalami kerusakan sebelum jadwal PM H-14.</p>
+                        </div>
+                        <button type="button" @click="emergencyOpen = !emergencyOpen" class="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
+                            <span x-text="emergencyOpen ? 'Tutup Form Emergency' : 'Emergency Motor Replacement'"></span>
+                        </button>
+                    </div>
+
+                    <form x-show="emergencyOpen" x-cloak method="POST" action="{{ route('reliability.pm-motor-vacuum.swap', $motor) }}" class="mt-5 space-y-4">
+                        @csrf
+                        <input type="hidden" name="transaction_type" value="EMERGENCY">
+                        <p class="text-xs text-red-700">Penggantian emergency tidak membuka jadwal PM reguler dan tidak mengubah status HOLD ini menjadi OPEN.</p>
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <x-input-label value="No. Motor Diturunkan" />
+                                <x-text-input type="text" class="mt-1 block w-full bg-neutral-100" value="{{ $motor->motor_no }}" readonly />
+                            </div>
+                            <div>
+                                <x-input-label value="No. Mesin Asal" />
+                                <x-text-input type="text" class="mt-1 block w-full bg-neutral-100" value="{{ $motor->machine_no }}" readonly />
+                            </div>
+                            <div>
+                                <x-input-label for="emergency_removal_date" value="Tanggal Pelepasan" />
+                                <x-text-input id="emergency_removal_date" name="removal_date" type="date" class="mt-1 block w-full" value="{{ old('removal_date', now()->toDateString()) }}" required />
+                                <x-input-error :messages="$errors->get('removal_date')" class="mt-1" />
+                            </div>
+                            <div>
+                                <x-input-label for="emergency_order_number" value="Order Number Emergency (Maks. 10 Digit)" />
+                                <x-text-input id="emergency_order_number" name="order_number" type="text" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" class="mt-1 block w-full" value="{{ old('order_number') }}" placeholder="Contoh: 1234567890" required />
+                                <x-input-error :messages="$errors->get('order_number')" class="mt-1" />
+                            </div>
+                            <div>
+                                <x-input-label for="emergency_replacement_motor_id" value="No. Motor SPARE Pengganti" />
+                                <select id="emergency_replacement_motor_id" name="replacement_motor_id" class="mt-1 block w-full rounded-md border-neutral-300 text-sm shadow-xs focus:border-red-500 focus:ring-red-500" required>
+                                    <option value="">-- Pilih Motor SPARE --</option>
+                                    @foreach ($spareMotors as $sp)
+                                        <option value="{{ $sp->id }}" @selected(old('replacement_motor_id') == $sp->id)>
+                                            {{ $sp->motor_no }} {{ $sp->machine_no ? "({$sp->machine_no})" : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <x-input-error :messages="$errors->get('replacement_motor_id')" class="mt-1" />
+                            </div>
+                            <div>
+                                <x-input-label for="emergency_replacement_install_date" value="Tanggal Instalasi Motor SPARE" />
+                                <x-text-input id="emergency_replacement_install_date" name="replacement_install_date" type="date" class="mt-1 block w-full" value="{{ old('replacement_install_date', now()->toDateString()) }}" required />
+                                <x-input-error :messages="$errors->get('replacement_install_date')" class="mt-1" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <x-input-label for="emergency_notes" value="Catatan" />
+                            <textarea id="emergency_notes" name="notes" rows="2" class="mt-1 block w-full rounded-md border-neutral-300 text-sm shadow-xs focus:border-red-500 focus:ring-red-500">{{ old('notes') }}</textarea>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Konfirmasi Emergency Replacement</button>
                         </div>
                     </form>
                 </div>
@@ -353,6 +418,9 @@ $partsPayload = $parts->map(fn ($p) => [
                         <div class="flex flex-wrap items-center justify-between gap-3 bg-neutral-50 px-4 py-3 text-sm">
                             <div class="flex flex-wrap items-center gap-4">
                                 <span class="font-semibold text-neutral-900">Order: {{ $pm->order_number }}</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $pm->transaction_type === \App\Models\VacuumMotorPm::TRANSACTION_EMERGENCY ? 'bg-red-100 text-red-700' : 'bg-brand-50 text-brand-700' }}">
+                                    {{ $pm->transaction_type === \App\Models\VacuumMotorPm::TRANSACTION_EMERGENCY ? 'Emergency Replacement' : 'PM Reguler' }}
+                                </span>
                                 <span class="text-neutral-600">Tgl Selesai: {{ $pm->pm_completed_date?->format('d M Y') ?? '-' }}</span>
                                 <span class="text-neutral-600">Mesin: {{ $pm->origin_machine_no ?: '-' }} &rarr; {{ $pm->reinstall_machine_no ?: 'Workshop' }}</span>
                                 <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{{ $pm->pm_result_status ?? $pm->status }}</span>

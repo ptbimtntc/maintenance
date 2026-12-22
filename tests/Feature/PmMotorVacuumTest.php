@@ -624,4 +624,95 @@ class PmMotorVacuumTest extends TestCase
         $this->actingAs($admin)->post(route('reliability.master-data.retention.restore', $archive))->assertRedirect();
         $this->assertSame(21, \App\Models\VacuumPmChecklistResult::where('pm_record_id', $pm->id)->count());
     }
+
+    public function test_hold_motor_can_use_emergency_replacement_without_opening_pm_window(): void
+    {
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+
+        $holdLast = $today->copy()->addDays(20)->subWeeks(30);
+        $holdMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-HOLD-EMERGENCY',
+            'machine_no' => 'MC-EMERGENCY',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $holdLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($holdLast)->toDateString(),
+        ]);
+
+        $spareMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-SPARE-EMERGENCY',
+            'machine_no' => 'SPARE 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+            'last_pm_date' => $today->copy()->subWeeks(8)->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($today->copy()->subWeeks(8))->toDateString(),
+        ]);
+
+        $this->assertSame(VacuumMotor::PM_HOLD, $holdMotor->pmStatus($today));
+
+        $detail = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $holdMotor));
+        $detail->assertOk()
+            ->assertSee('Emergency Motor Replacement')
+            ->assertDontSee('Simpan Pertukaran &amp; Mulai PM', false);
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $holdMotor), [
+            'transaction_type' => VacuumMotorPm::TRANSACTION_EMERGENCY,
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '12345678901',
+            'notes' => 'Emergency motor failure',
+        ])->assertSessionHasErrors('order_number');
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $holdMotor), [
+            'transaction_type' => VacuumMotorPm::TRANSACTION_EMERGENCY,
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '1234567890',
+            'notes' => 'Emergency motor failure',
+        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $holdMotor));
+
+        $holdMotor->refresh();
+        $spareMotor->refresh();
+
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $holdMotor->status);
+        $this->assertSame('SPARE 1', $holdMotor->machine_no);
+        $this->assertNull($holdMotor->last_pm_date);
+        $this->assertNull($holdMotor->next_pm_date);
+
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $spareMotor->status);
+        $this->assertSame('MC-EMERGENCY', $spareMotor->machine_no);
+        $this->assertSame($today->toDateString(), $spareMotor->last_pm_date->toDateString());
+        $this->assertSame(
+            VacuumMotor::calculateNextPmDate($today)->toDateString(),
+            $spareMotor->next_pm_date->toDateString()
+        );
+
+        $transaction = VacuumMotorPm::query()
+            ->where('removed_motor_id', $holdMotor->id)
+            ->where('motor_id', $spareMotor->id)
+            ->firstOrFail();
+        $this->assertSame(VacuumMotorPm::TRANSACTION_EMERGENCY, $transaction->transaction_type);
+        $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $transaction->status);
+        $this->assertSame(VacuumMotor::PM_HOLD, $transaction->pm_result_status);
+        $this->assertSame('1234567890', $transaction->order_number);
+
+        $this->assertDatabaseHas('vacuum_motor_installations', [
+            'motor_id' => $holdMotor->id,
+            'pm_record_id' => $transaction->id,
+            'action_type' => \App\Models\VacuumMotorInstallation::ACTION_EMERGENCY_REMOVAL,
+        ]);
+        $this->assertDatabaseHas('vacuum_motor_installations', [
+            'motor_id' => $spareMotor->id,
+            'pm_record_id' => $transaction->id,
+            'action_type' => \App\Models\VacuumMotorInstallation::ACTION_EMERGENCY_INSTALL,
+        ]);
+
+        $history = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.history'));
+        $history->assertOk()
+            ->assertSee('Emergency')
+            ->assertSee('1234567890');
+    }
 }

@@ -204,9 +204,23 @@ class VacuumMotorPmController extends Controller
             'removal_date' => ['required', 'date'],
             'replacement_motor_id' => ['required', 'integer', 'exists:vacuum_motors,id'],
             'replacement_install_date' => ['required', 'date'],
-            'order_number' => ['required', 'string', 'size:8', 'regex:/^\d{8}$/'],
+            'transaction_type' => ['nullable', 'string', 'in:PM,EMERGENCY'],
+            'order_number' => ['required', 'string'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $isEmergency = ($data['transaction_type'] ?? VacuumMotorPm::TRANSACTION_PM) === VacuumMotorPm::TRANSACTION_EMERGENCY;
+        if ($isEmergency) {
+            if (! preg_match('/^\d{1,10}$/', trim($data['order_number']))) {
+                throw ValidationException::withMessages([
+                    'order_number' => 'Order Number emergency maksimal 10 digit angka.',
+                ]);
+            }
+        } elseif (! preg_match('/^\d{8}$/', trim($data['order_number']))) {
+            throw ValidationException::withMessages([
+                'order_number' => 'Order Number PM harus tepat 8 digit angka.',
+            ]);
+        }
 
         if ($vacuumMotor->status === VacuumMotor::STATUS_OFF) {
             throw ValidationException::withMessages([
@@ -214,7 +228,14 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        if (! $vacuumMotor->isPmActionable()) {
+        $pmStatus = $vacuumMotor->pmStatus();
+        if ($isEmergency && $pmStatus !== VacuumMotor::PM_HOLD) {
+            throw ValidationException::withMessages([
+                'motor' => 'Emergency Motor Replacement hanya dapat digunakan pada status HOLD.',
+            ]);
+        }
+
+        if (! $isEmergency && ! $vacuumMotor->isPmActionable()) {
             throw ValidationException::withMessages([
                 'motor' => 'Motor belum memasuki periode PM (status harus OPEN atau MISS).',
             ]);
@@ -235,7 +256,7 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($request, $vacuumMotor, $data) {
+        DB::transaction(function () use ($request, $vacuumMotor, $data, $isEmergency) {
             /** @var VacuumMotor $oldMotor */
             $oldMotor = VacuumMotor::query()->lockForUpdate()->findOrFail($vacuumMotor->id);
             /** @var VacuumMotor $spareMotor */
@@ -299,8 +320,10 @@ class VacuumMotorPmController extends Controller
                 'replacement_install_date' => $data['replacement_install_date'],
                 'reinstall_date' => $data['replacement_install_date'],
                 'reinstall_machine_no' => $originMachine,
-                'target_pm_date' => $oldMotor->next_pm_date,
-                'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
+                'target_pm_date' => $isEmergency ? null : $oldMotor->next_pm_date,
+                'pm_result_status' => $isEmergency ? VacuumMotor::PM_HOLD : null,
+                'status' => $isEmergency ? VacuumMotorPm::STATUS_COMPLETED : VacuumMotorPm::STATUS_IN_PROGRESS,
+                'transaction_type' => $isEmergency ? VacuumMotorPm::TRANSACTION_EMERGENCY : VacuumMotorPm::TRANSACTION_PM,
                 'technician_id' => $request->user()?->id,
                 'technician_name' => $request->user()?->name,
                 'notes' => $data['notes'] ?? null,
@@ -318,6 +341,11 @@ class VacuumMotorPmController extends Controller
                 $activeInstall->update([
                     'removed_at' => $data['removal_date'],
                     'replaced_by_motor_id' => $spareMotor->id,
+                    'pm_record_id' => $pm->id,
+                    'order_number' => trim($data['order_number']),
+                    'action_type' => $isEmergency
+                        ? VacuumMotorInstallation::ACTION_EMERGENCY_REMOVAL
+                        : VacuumMotorInstallation::ACTION_PM_REMOVAL,
                 ]);
             } else {
                 VacuumMotorInstallation::create([
@@ -328,7 +356,9 @@ class VacuumMotorPmController extends Controller
                     'order_number' => trim($data['order_number']),
                     'replaced_by_motor_id' => $spareMotor->id,
                     'pm_record_id' => $pm->id,
-                    'action_type' => VacuumMotorInstallation::ACTION_PM_REMOVAL,
+                    'action_type' => $isEmergency
+                        ? VacuumMotorInstallation::ACTION_EMERGENCY_REMOVAL
+                        : VacuumMotorInstallation::ACTION_PM_REMOVAL,
                     'performed_by' => $request->user()?->id,
                 ]);
             }
@@ -349,9 +379,11 @@ class VacuumMotorPmController extends Controller
             ]);
 
             // 4. Replacement spare becomes RUNNING at the fixed machine location.
-            $spareInstallDate = $spareMotor->last_pm_date
-                ? null
-                : Carbon::parse($data['replacement_install_date']);
+            $spareInstallDate = $isEmergency
+                ? Carbon::parse($data['replacement_install_date'])
+                : ($spareMotor->last_pm_date
+                    ? null
+                    : Carbon::parse($data['replacement_install_date']));
 
             $spareMotor->update([
                 'status' => VacuumMotor::STATUS_RUNNING,
@@ -369,9 +401,13 @@ class VacuumMotorPmController extends Controller
                 'installed_at' => $data['replacement_install_date'],
                 'order_number' => trim($data['order_number']),
                 'pm_record_id' => $pm->id,
-                'action_type' => VacuumMotorInstallation::ACTION_SPARE_INSTALL,
+                'action_type' => $isEmergency
+                    ? VacuumMotorInstallation::ACTION_EMERGENCY_INSTALL
+                    : VacuumMotorInstallation::ACTION_SPARE_INSTALL,
                 'performed_by' => $request->user()?->id,
-                'notes' => "Menggantikan {$oldMotor->motor_no} untuk PM",
+                'notes' => $isEmergency
+                    ? "Emergency replacement menggantikan {$oldMotor->motor_no}"
+                    : "Menggantikan {$oldMotor->motor_no} untuk PM",
             ]);
         });
 

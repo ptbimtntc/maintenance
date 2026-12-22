@@ -24,6 +24,8 @@ class VacuumMotorInstallation extends Model
     public const ACTION_PM_REMOVAL = 'PM_REMOVAL';
     public const ACTION_SPARE_INSTALL = 'SPARE_INSTALL';
     public const ACTION_POST_PM_INSTALL = 'POST_PM_INSTALL';
+    public const ACTION_EMERGENCY_REMOVAL = 'EMERGENCY_REMOVAL';
+    public const ACTION_EMERGENCY_INSTALL = 'EMERGENCY_INSTALL';
 
     protected function casts(): array
     {

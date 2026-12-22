@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
     'reinstall_machine_no',
     'pm_result_status',
     'status',
+    'transaction_type',
     'technician_id',
     'technician_name',
     'notes',
@@ -34,6 +35,8 @@ class VacuumMotorPm extends Model
 {
     public const STATUS_IN_PROGRESS = 'IN_PROGRESS';
     public const STATUS_COMPLETED = 'COMPLETED';
+    public const TRANSACTION_PM = 'PM';
+    public const TRANSACTION_EMERGENCY = 'EMERGENCY';
 
     protected function casts(): array
     {
