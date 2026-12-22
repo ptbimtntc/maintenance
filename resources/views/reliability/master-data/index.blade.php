@@ -39,6 +39,76 @@
         {{-- TAB A: Master Database Motor Vacuum --}}
         @if ($tab === 'motors')
             <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
+                    <div>
+                        <h2 class="text-sm font-semibold text-neutral-900">Master Database Motor Vacuum Excel</h2>
+                        <p class="text-xs text-neutral-500">Export seluruh data atau import massal. Import menampilkan preview sebelum disimpan.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('reliability.master-data.motors.export') }}" class="inline-flex items-center rounded-md border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 shadow-xs hover:bg-neutral-50">Export Motor XLSX</a>
+                        <form method="POST" action="{{ route('reliability.master-data.motors.import.preview') }}" enctype="multipart/form-data" class="flex items-center gap-2">
+                            @csrf
+                            <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="block max-w-56 text-xs" required>
+                            <x-primary-button type="submit">Preview Import XLSX</x-primary-button>
+                        </form>
+                    </div>
+                </div>
+
+                @if (! empty($motorImportPreview))
+                    <div class="rounded-lg border border-amber-200 bg-white p-4 shadow-xs">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-sm font-semibold text-neutral-900">Preview Import Motor Vacuum</h2>
+                                <p class="text-xs text-neutral-500">Pastikan seluruh baris valid sebelum menyimpan. Tidak ada data yang diubah pada tahap preview.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <form method="POST" action="{{ route('reliability.master-data.motors.import.cancel') }}">
+                                    @csrf
+                                    <button type="submit" class="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700">Batalkan</button>
+                                </form>
+                                @if (collect($motorImportPreview)->every(fn ($row) => empty($row['errors'])))
+                                    <form method="POST" action="{{ route('reliability.master-data.motors.import.confirm') }}">
+                                        @csrf
+                                        <x-primary-button type="submit">Konfirmasi &amp; Simpan</x-primary-button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-neutral-200 text-xs">
+                                <thead class="bg-neutral-50 text-left font-semibold uppercase text-neutral-500">
+                                    <tr>
+                                        <th class="px-2 py-2">Baris</th>
+                                        <th class="px-2 py-2">Aksi</th>
+                                        <th class="px-2 py-2">No. Motor</th>
+                                        <th class="px-2 py-2">Lokasi</th>
+                                        <th class="px-2 py-2">Status</th>
+                                        <th class="px-2 py-2">Last PM</th>
+                                        <th class="px-2 py-2">Next PM</th>
+                                        <th class="px-2 py-2">Validasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-neutral-100">
+                                    @foreach ($motorImportPreview as $row)
+                                        <tr class="{{ empty($row['errors']) ? '' : 'bg-danger-50' }}">
+                                            <td class="px-2 py-2">{{ $row['row'] }}</td>
+                                            <td class="px-2 py-2 font-semibold">{{ $row['action'] }}</td>
+                                            <td class="px-2 py-2">{{ $row['motor_no'] ?: '-' }}</td>
+                                            <td class="px-2 py-2">{{ $row['machine_no'] ?: '-' }}</td>
+                                            <td class="px-2 py-2">{{ $row['status'] ?: '-' }}</td>
+                                            <td class="px-2 py-2">{{ $row['last_pm_date'] ?: '-' }}</td>
+                                            <td class="px-2 py-2">{{ $row['next_pm_date'] ?: '-' }}</td>
+                                            <td class="px-2 py-2 {{ empty($row['errors']) ? 'text-success-700' : 'text-danger-700' }}">
+                                                {{ empty($row['errors']) ? 'Valid' : implode(' ', $row['errors']) }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+
                 <form method="POST" action="{{ route('reliability.master-data.motors.store') }}" class="rounded-lg border border-neutral-200 bg-white p-4 shadow-xs">
                     @csrf
                     <h2 class="mb-3 text-sm font-semibold text-neutral-900">Tambah Motor Vacuum</h2>

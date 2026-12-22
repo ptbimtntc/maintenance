@@ -515,6 +515,10 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->
         Route::post('/motors', [ReliabilityMasterDataController::class, 'storeMotor'])->name('motors.store');
         Route::put('/motors/{motor}', [ReliabilityMasterDataController::class, 'updateMotor'])->name('motors.update');
         Route::delete('/motors/{motor}', [ReliabilityMasterDataController::class, 'destroyMotor'])->name('motors.destroy');
+        Route::get('/motors/export', [ReliabilityMasterDataController::class, 'exportMotors'])->name('motors.export');
+        Route::post('/motors/import/preview', [ReliabilityMasterDataController::class, 'previewMotorImport'])->name('motors.import.preview');
+        Route::post('/motors/import/confirm', [ReliabilityMasterDataController::class, 'confirmMotorImport'])->name('motors.import.confirm');
+        Route::post('/motors/import/cancel', [ReliabilityMasterDataController::class, 'cancelMotorImport'])->name('motors.import.cancel');
         Route::post('/checklist', [ReliabilityMasterDataController::class, 'storeChecklistItem'])->name('checklist.store');
         Route::put('/checklist/{item}', [ReliabilityMasterDataController::class, 'updateChecklistItem'])->name('checklist.update');
         Route::delete('/checklist/{item}', [ReliabilityMasterDataController::class, 'destroyChecklistItem'])->name('checklist.destroy');

@@ -20,6 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class ReliabilityMasterDataController extends Controller
 {
@@ -71,6 +72,7 @@ class ReliabilityMasterDataController extends Controller
         return view('reliability.master-data.index', [
             'tab' => $tab,
             'motors' => $motors,
+            'motorImportPreview' => $request->session()->get('motor_import_preview'),
             'checklistItems' => $checklistItems,
             'parts' => $parts,
             'retentionDays' => $retentionDays,
@@ -123,6 +125,274 @@ class ReliabilityMasterDataController extends Controller
             ['Kode Part', 'Nama Part', 'Unit', 'Unit Price', 'Status'],
             $rows
         );
+    }
+
+    public function exportMotors(): StreamedResponse
+    {
+        $rows = VacuumMotor::query()
+            ->orderBy('motor_no')
+            ->get()
+            ->map(fn (VacuumMotor $motor) => [
+                $motor->motor_no,
+                $motor->machine_no ?? '-',
+                $motor->status,
+                $motor->last_pm_date?->format('Y-m-d') ?? '-',
+                $motor->status === VacuumMotor::STATUS_OFF ? '-' : ($motor->next_pm_date?->format('Y-m-d') ?? '-'),
+            ]);
+
+        return $this->streamXlsx(
+            'master-database-motor-vacuum-'.now()->format('Y-m-d').'.xlsx',
+            ['No. Motor Vacuum', 'Lokasi Pemasangan', 'Status Motor', 'Last PM Date', 'Next PM Date'],
+            $rows
+        );
+    }
+
+    public function previewMotorImport(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx'],
+        ]);
+
+        $rows = (new XlsxReader)
+            ->load($request->file('file')->getRealPath())
+            ->getActiveSheet()
+            ->toArray(null, true, true, false);
+
+        $header = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($rows) ?? []);
+        $findCol = function (array $candidates) use ($header): ?int {
+            foreach ($candidates as $candidate) {
+                $index = array_search(strtolower($candidate), $header, true);
+                if ($index !== false) {
+                    return $index;
+                }
+            }
+
+            return null;
+        };
+
+        $motorCol = $findCol(['no. motor vacuum', 'no motor vacuum', 'motor_no', 'no. motor', 'no motor']);
+        $machineCol = $findCol(['lokasi pemasangan', 'lokasi pemasangan (no. mesin)', 'no. mesin', 'no mesin', 'machine_no', 'lokasi']);
+        $statusCol = $findCol(['status motor', 'status']);
+        $lastPmCol = $findCol(['last pm date', 'last_pm_date', 'last pm']);
+        $nextPmCol = $findCol(['next pm date', 'next_pm_date', 'next pm']);
+
+        if ($motorCol === null || $statusCol === null) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+                ->withErrors(['file' => 'Kolom wajib tidak ditemukan. Gunakan: No. Motor Vacuum dan Status Motor.']);
+        }
+
+        $seen = [];
+        $preview = [];
+        $runningMachines = [];
+
+        foreach ($rows as $index => $row) {
+            $rowNumber = $index + 2;
+            $motorNo = trim((string) ($row[$motorCol] ?? ''));
+            $status = strtoupper(trim((string) ($row[$statusCol] ?? '')));
+            $machineNoRaw = $machineCol === null ? '' : trim((string) ($row[$machineCol] ?? ''));
+            $machineNo = in_array($machineNoRaw, ['', '-'], true) ? null : $machineNoRaw;
+            $errors = [];
+
+            if ($motorNo === '') {
+                $errors[] = 'No. Motor Vacuum kosong.';
+            } else {
+                $key = strtoupper($motorNo);
+                if (isset($seen[$key])) {
+                    $errors[] = "Duplikat No. Motor Vacuum pada baris {$seen[$key]} dan {$rowNumber}.";
+                } else {
+                    $seen[$key] = $rowNumber;
+                }
+            }
+
+            if (! in_array($status, VacuumMotor::STATUSES, true)) {
+                $errors[] = 'Status Motor harus RUNNING, OFF, atau SPARE.';
+            }
+
+            $lastPmDate = null;
+            $lastPmRaw = $lastPmCol === null ? null : ($row[$lastPmCol] ?? null);
+            if ($lastPmRaw !== null && trim((string) $lastPmRaw) !== '' && ! in_array(trim((string) $lastPmRaw), ['-', '0'], true)) {
+                try {
+                    $lastPmDate = is_numeric($lastPmRaw)
+                        ? Carbon::instance(ExcelDate::excelToDateTimeObject((float) $lastPmRaw))->startOfDay()
+                        : Carbon::parse((string) $lastPmRaw)->startOfDay();
+                } catch (\Throwable) {
+                    $errors[] = 'Last PM Date tidak valid.';
+                }
+            }
+
+            $nextPmDate = null;
+            $nextPmRaw = $nextPmCol === null ? null : ($row[$nextPmCol] ?? null);
+            if ($nextPmRaw !== null && trim((string) $nextPmRaw) !== '' && ! in_array(trim((string) $nextPmRaw), ['-', '0'], true)) {
+                try {
+                    $nextPmDate = is_numeric($nextPmRaw)
+                        ? Carbon::instance(ExcelDate::excelToDateTimeObject((float) $nextPmRaw))->startOfDay()
+                        : Carbon::parse((string) $nextPmRaw)->startOfDay();
+                } catch (\Throwable) {
+                    $errors[] = 'Next PM Date tidak valid.';
+                }
+            }
+
+            if ($status === VacuumMotor::STATUS_RUNNING) {
+                if ($machineNo === null) {
+                    $errors[] = 'Motor RUNNING wajib memiliki Lokasi Pemasangan.';
+                } elseif (isset($runningMachines[strtoupper($machineNo)])) {
+                    $errors[] = "Lokasi {$machineNo} digunakan oleh lebih dari satu motor pada file.";
+                } else {
+                    $runningMachines[strtoupper($machineNo)] = $motorNo;
+                }
+
+                if ($nextPmDate === null && $lastPmDate !== null) {
+                    $nextPmDate = VacuumMotor::calculateNextPmDate($lastPmDate)->startOfDay();
+                }
+            } elseif ($status === VacuumMotor::STATUS_SPARE) {
+                if (! $machineNo || ! preg_match('/^SPARE [1-5]$/i', $machineNo)) {
+                    $errors[] = 'Motor SPARE wajib memakai lokasi SPARE 1 sampai SPARE 5.';
+                }
+                $lastPmDate = null;
+                $nextPmDate = null;
+            } elseif ($status === VacuumMotor::STATUS_OFF) {
+                $machineNo = null;
+                $lastPmDate = null;
+                $nextPmDate = null;
+            }
+
+            $existing = $motorNo !== '' ? VacuumMotor::query()->where('motor_no', $motorNo)->first() : null;
+            $action = $existing ? 'PERBARUI' : 'TAMBAH';
+
+            if ($existing && $existing->activePm()->exists()) {
+                if ($existing->status !== $status || $existing->machine_no !== $machineNo) {
+                    $errors[] = 'Motor memiliki PM aktif. Status dan lokasi tidak boleh diubah sampai PM selesai.';
+                }
+            }
+
+            if ($existing && $status === VacuumMotor::STATUS_RUNNING && $machineNo !== null) {
+                $conflict = VacuumMotor::query()
+                    ->where('status', VacuumMotor::STATUS_RUNNING)
+                    ->where('machine_no', $machineNo)
+                    ->where('id', '!=', $existing->id)
+                    ->exists();
+                if ($conflict) {
+                    $errors[] = "Lokasi {$machineNo} sudah digunakan oleh motor RUNNING lain.";
+                }
+            }
+
+            $preview[] = [
+                'row' => $rowNumber,
+                'motor_no' => $motorNo,
+                'machine_no' => $machineNo,
+                'status' => $status,
+                'last_pm_date' => $lastPmDate?->toDateString(),
+                'next_pm_date' => $nextPmDate?->toDateString(),
+                'action' => $action,
+                'errors' => array_values(array_unique($errors)),
+            ];
+        }
+
+        if (empty($preview)) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+                ->withErrors(['file' => 'File tidak memiliki data motor yang dapat diproses.']);
+        }
+
+        $request->session()->put('motor_import_preview', $preview);
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'motors']);
+    }
+
+    public function confirmMotorImport(Request $request): RedirectResponse
+    {
+        $preview = $request->session()->get('motor_import_preview', []);
+        if (empty($preview)) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+                ->withErrors(['file' => 'Tidak ada preview import yang menunggu konfirmasi.']);
+        }
+
+        $invalid = collect($preview)->where(fn ($row) => ! empty($row['errors']));
+        if ($invalid->isNotEmpty()) {
+            return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+                ->withErrors(['file' => 'Preview masih memiliki baris tidak valid. Perbaiki file lalu upload kembali.']);
+        }
+
+        $created = 0;
+        $updated = 0;
+
+        DB::transaction(function () use ($preview, $request, &$created, &$updated) {
+            foreach ($preview as $row) {
+                $existing = VacuumMotor::query()->where('motor_no', $row['motor_no'])->first();
+
+                if ($existing) {
+                    if ($existing->activePm()->exists()
+                        && ($existing->status !== $row['status'] || $existing->machine_no !== $row['machine_no'])) {
+                        throw ValidationException::withMessages([
+                            'file' => "Motor {$row['motor_no']} memiliki PM aktif dan status/lokasi berubah.",
+                        ]);
+                    }
+
+                    $oldMachine = $existing->machine_no;
+                    $existing->update([
+                        'machine_no' => $row['machine_no'],
+                        'status' => $row['status'],
+                        'last_pm_date' => $row['last_pm_date'],
+                        'next_pm_date' => $row['next_pm_date'],
+                    ]);
+
+                    if ($row['status'] === VacuumMotor::STATUS_RUNNING && $oldMachine !== $row['machine_no']) {
+                        VacuumMotorInstallation::query()
+                            ->where('motor_id', $existing->id)
+                            ->whereNull('removed_at')
+                            ->latest('id')
+                            ->first()?->update([
+                                'removed_at' => now()->toDateString(),
+                                'notes' => 'Lokasi diperbarui melalui import Master Database Motor Vacuum',
+                            ]);
+
+                        VacuumMotorInstallation::create([
+                            'motor_id' => $existing->id,
+                            'machine_no' => $row['machine_no'],
+                            'installed_at' => $row['last_pm_date'] ?? now()->toDateString(),
+                            'action_type' => VacuumMotorInstallation::ACTION_INITIAL,
+                            'performed_by' => $request->user()?->id,
+                            'notes' => 'Lokasi diperbarui melalui import Master Database Motor Vacuum',
+                        ]);
+                    }
+
+                    $updated++;
+                } else {
+                    $motor = VacuumMotor::create([
+                        'motor_no' => $row['motor_no'],
+                        'machine_no' => $row['machine_no'],
+                        'status' => $row['status'],
+                        'last_pm_date' => $row['last_pm_date'],
+                        'next_pm_date' => $row['next_pm_date'],
+                    ]);
+
+                    if ($row['status'] === VacuumMotor::STATUS_RUNNING) {
+                        VacuumMotorInstallation::create([
+                            'motor_id' => $motor->id,
+                            'machine_no' => $row['machine_no'],
+                            'installed_at' => $row['last_pm_date'] ?? now()->toDateString(),
+                            'action_type' => VacuumMotorInstallation::ACTION_INITIAL,
+                            'performed_by' => $request->user()?->id,
+                            'notes' => 'Initial import database motor vacuum',
+                        ]);
+                    }
+
+                    $created++;
+                }
+            }
+        });
+
+        $request->session()->forget('motor_import_preview');
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+            ->with('status', "Import motor vacuum selesai: {$created} data ditambahkan, {$updated} data diperbarui.");
+    }
+
+    public function cancelMotorImport(Request $request): RedirectResponse
+    {
+        $request->session()->forget('motor_import_preview');
+
+        return redirect()->route('reliability.master-data.index', ['tab' => 'motors'])
+            ->with('status', 'Preview import dibatalkan. Tidak ada data yang disimpan.');
     }
 
     public function storeMotor(Request $request): RedirectResponse
