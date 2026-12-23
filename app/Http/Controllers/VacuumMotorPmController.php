@@ -498,7 +498,10 @@ class VacuumMotorPmController extends Controller
             $itemsById = $activeItems->keyBy('id');
             if (! empty($data['checklist'])) {
                 foreach ($data['checklist'] as $itemId => $row) {
-                    $masterItem = $itemsById->get((int) $itemId) ?? VacuumPmChecklistItem::find((int) $itemId);
+                    $masterItem = $itemsById->get((int) $itemId);
+                    if (! $masterItem) {
+                        continue;
+                    }
                     $clean = (bool) ($row['clean_checked'] ?? false);
                     $check = (bool) ($row['check_checked'] ?? false);
                     $lub = (bool) ($row['lub_checked'] ?? false);
@@ -524,6 +527,7 @@ class VacuumMotorPmController extends Controller
             }
 
             if (! empty($data['parts'])) {
+                VacuumPmPartUsage::where('pm_record_id', $pm->id)->delete();
                 foreach ($data['parts'] as $partRow) {
                     if (empty($partRow['part_id']) || empty($partRow['quantity'])) {
                         continue;

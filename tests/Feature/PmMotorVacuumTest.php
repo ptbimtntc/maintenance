@@ -746,6 +746,196 @@ class PmMotorVacuumTest extends TestCase
         $this->assertSame(21, \App\Models\VacuumPmChecklistResult::where('pm_record_id', $pm->id)->count());
     }
 
+    public function test_checklist_remarks_and_multiple_parts_survive_refresh_and_keep_cycle_separate(): void
+    {
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
+        $this->seed(\Database\Seeders\VacuumPartSeeder::class);
+
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+        $oldMotor = VacuumMotor::create([
+            'motor_no' => '268G-HISTORY',
+            'machine_no' => '9534',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $today->copy()->subWeeks(31)->toDateString(),
+            'next_pm_date' => $today->copy()->subDays(7)->toDateString(),
+        ]);
+        $spareMotor = VacuumMotor::create([
+            'motor_no' => '344G-HISTORY',
+            'machine_no' => 'SPARE 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+        ]);
+
+        $previousPm = VacuumMotorPm::create([
+            'motor_id' => $spareMotor->id,
+            'removed_motor_id' => $oldMotor->id,
+            'origin_machine_no' => '9534',
+            'replacement_motor_id' => $spareMotor->id,
+            'order_number' => '20261222',
+            'removal_date' => $today->copy()->subWeeks(30)->toDateString(),
+            'pm_completed_date' => $today->copy()->subWeeks(30)->toDateString(),
+            'reinstall_date' => $today->copy()->subWeeks(30)->toDateString(),
+            'reinstall_machine_no' => '9534',
+            'status' => VacuumMotorPm::STATUS_COMPLETED,
+            'pm_result_status' => VacuumMotor::PM_OPEN,
+            'transaction_type' => VacuumMotorPm::TRANSACTION_PM,
+        ]);
+
+        $previousItem = \App\Models\VacuumPmChecklistItem::query()->firstOrFail();
+        \App\Models\VacuumPmChecklistResult::create([
+            'pm_record_id' => $previousPm->id,
+            'checklist_item_id' => $previousItem->id,
+            'item_name_snapshot' => $previousItem->item_name,
+            'section_snapshot' => $previousItem->section,
+            'standard_snapshot' => $previousItem->standard,
+            'is_checked' => true,
+            'check_checked' => true,
+            'notes' => 'Previous cycle remark',
+        ]);
+
+        $currentPm = VacuumMotorPm::create([
+            'motor_id' => $spareMotor->id,
+            'removed_motor_id' => $oldMotor->id,
+            'origin_machine_no' => '9534',
+            'replacement_motor_id' => $spareMotor->id,
+            'order_number' => '20261223',
+            'removal_date' => $today->toDateString(),
+            'replacement_install_date' => $today->toDateString(),
+            'reinstall_date' => $today->toDateString(),
+            'reinstall_machine_no' => '9534',
+            'target_pm_date' => $oldMotor->next_pm_date,
+            'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
+            'transaction_type' => VacuumMotorPm::TRANSACTION_PM,
+        ]);
+
+        $checklistPayload = [];
+        $remarksByItem = [];
+        foreach (\App\Models\VacuumPmChecklistItem::query()->where('is_active', true)->get() as $item) {
+            $remark = $item->is(\App\Models\VacuumPmChecklistItem::query()->first()) ? 'Current cycle remark A' : null;
+            $remarksByItem[$item->id] = $remark;
+            $checklistPayload[$item->id] = [
+                'clean_checked' => $item->has_clean ? '1' : null,
+                'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
+                'lub_checked' => $item->has_lub ? '1' : null,
+                'repl_checked' => $item->has_repl ? '1' : null,
+                'notes' => $remark,
+            ];
+        }
+
+        $parts = \App\Models\VacuumPart::query()->orderBy('id')->take(2)->get();
+        $this->assertSame(2, $parts->count());
+        $partPayload = [];
+        foreach ($parts as $index => $part) {
+            $partPayload[] = [
+                'part_id' => $part->id,
+                'quantity' => $index === 0 ? '2' : '3',
+            ];
+        }
+
+        $this->actingAs($staff)
+            ->post(route('reliability.pm-motor-vacuum.pms.complete', [$oldMotor, $currentPm]), [
+                'pm_completed_date' => $today->toDateString(),
+                'checklist_comment' => 'Current cycle comment',
+                'pressure_before_mbar' => '20',
+                'pressure_after_mbar' => '3',
+                'motor_rotation_ok' => 'OK (Tidak Terbalik)',
+                'checklist' => $checklistPayload,
+                'parts' => $partPayload,
+            ])
+            ->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
+
+        $currentPm->refresh();
+        $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $currentPm->status);
+        $this->assertSame(21, $currentPm->checklistResults()->count());
+        $this->assertSame(2, $currentPm->partUsages()->count());
+
+        $firstItem = \App\Models\VacuumPmChecklistItem::query()->firstOrFail();
+        $this->assertSame(
+            'Current cycle remark A',
+            $currentPm->checklistResults()->where('checklist_item_id', $firstItem->id)->value('notes')
+        );
+        $this->assertSame(
+            'Previous cycle remark',
+            $previousPm->checklistResults()->where('checklist_item_id', $firstItem->id)->value('notes')
+        );
+
+        foreach ($parts as $index => $part) {
+            $usage = $currentPm->partUsages()->where('part_id', $part->id)->firstOrFail();
+            $this->assertEquals($index === 0 ? 2 : 3, (float) $usage->quantity);
+            $this->assertEquals(round((float) $usage->quantity * (float) $part->unit_price, 2), (float) $usage->subtotal);
+        }
+
+        $detail = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $oldMotor));
+        $detail->assertOk()
+            ->assertSee('Current cycle remark A')
+            ->assertSee('Previous cycle remark')
+            ->assertSee($parts->first()->part_name)
+            ->assertSee($parts->last()->part_name);
+    }
+
+    public function test_complete_pm_skips_stale_checklist_item_ids(): void
+    {
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+
+        $oldMotor = VacuumMotor::create([
+            'motor_no' => '268G-STALE',
+            'machine_no' => '9534',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $today->copy()->subWeeks(31)->toDateString(),
+            'next_pm_date' => $today->copy()->subDays(7)->toDateString(),
+        ]);
+        $spareMotor = VacuumMotor::create([
+            'motor_no' => '344G-STALE',
+            'machine_no' => 'SPARE 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+        ]);
+        $pm = VacuumMotorPm::create([
+            'motor_id' => $spareMotor->id,
+            'removed_motor_id' => $oldMotor->id,
+            'origin_machine_no' => '9534',
+            'replacement_motor_id' => $spareMotor->id,
+            'order_number' => '20261223',
+            'removal_date' => $today->toDateString(),
+            'replacement_install_date' => $today->toDateString(),
+            'reinstall_date' => $today->toDateString(),
+            'reinstall_machine_no' => '9534',
+            'target_pm_date' => $oldMotor->next_pm_date,
+            'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
+            'transaction_type' => VacuumMotorPm::TRANSACTION_PM,
+        ]);
+
+        $checklistPayload = [];
+        foreach (\App\Models\VacuumPmChecklistItem::query()->where('is_active', true)->get() as $item) {
+            $checklistPayload[$item->id] = [
+                'clean_checked' => $item->has_clean ? '1' : null,
+                'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
+                'lub_checked' => $item->has_lub ? '1' : null,
+                'repl_checked' => $item->has_repl ? '1' : null,
+            ];
+        }
+        $checklistPayload[999999] = [
+            'check_checked' => '1',
+            'notes' => 'Stale checklist item',
+        ];
+
+        $this->actingAs($staff)
+            ->post(route('reliability.pm-motor-vacuum.pms.complete', [$oldMotor, $pm]), [
+                'pm_completed_date' => $today->toDateString(),
+                'checklist' => $checklistPayload,
+            ])
+            ->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
+
+        $pm->refresh();
+        $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $pm->status);
+        $this->assertDatabaseMissing('vacuum_pm_checklist_results', [
+            'pm_record_id' => $pm->id,
+            'checklist_item_id' => 999999,
+        ]);
+    }
+
     public function test_hold_motor_can_use_emergency_replacement_without_opening_pm_window(): void
     {
         $staff = $this->staff();
