@@ -938,6 +938,8 @@ class PmMotorVacuumTest extends TestCase
 
     public function test_hold_motor_can_use_emergency_replacement_without_opening_pm_window(): void
     {
+        $this->seed(\Database\Seeders\VacuumPmChecklistSeeder::class);
+        $this->seed(\Database\Seeders\VacuumPartSeeder::class);
         $staff = $this->staff();
         $today = now()->startOfDay();
 
@@ -1005,9 +1007,62 @@ class PmMotorVacuumTest extends TestCase
             ->where('motor_id', $spareMotor->id)
             ->firstOrFail();
         $this->assertSame(VacuumMotorPm::TRANSACTION_EMERGENCY, $transaction->transaction_type);
-        $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $transaction->status);
+        $this->assertSame(VacuumMotorPm::STATUS_IN_PROGRESS, $transaction->status);
         $this->assertSame(VacuumMotor::PM_HOLD, $transaction->pm_result_status);
         $this->assertSame('1234567890', $transaction->order_number);
+
+        $checklistPayload = [];
+        foreach (\App\Models\VacuumPmChecklistItem::query()->where('is_active', true)->get() as $item) {
+            $checklistPayload[$item->id] = [
+                'clean_checked' => $item->has_clean ? '1' : null,
+                'check_checked' => ($item->has_check || (! $item->has_clean && ! $item->has_lub && ! $item->has_repl)) ? '1' : null,
+                'lub_checked' => $item->has_lub ? '1' : null,
+                'repl_checked' => $item->has_repl ? '1' : null,
+                'notes' => $item->is(\App\Models\VacuumPmChecklistItem::query()->first()) ? 'Emergency cycle remark' : null,
+            ];
+        }
+        $emergencyParts = \App\Models\VacuumPart::query()->orderBy('id')->take(2)->get();
+        $partPayload = $emergencyParts->values()->map(fn ($part, $index) => [
+            'part_id' => $part->id,
+            'quantity' => $index === 0 ? '2' : '3',
+        ])->all();
+
+        $this->actingAs($staff)
+            ->post(route('reliability.pm-motor-vacuum.pms.complete', [$holdMotor, $transaction]), [
+                'pm_completed_date' => $today->toDateString(),
+                'checklist_comment' => 'Emergency completed in workshop',
+                'pressure_before_mbar' => '18',
+                'pressure_after_mbar' => '3',
+                'motor_rotation_ok' => 'OK (Tidak Terbalik)',
+                'checklist' => $checklistPayload,
+                'parts' => $partPayload,
+            ])
+            ->assertRedirect(route('reliability.pm-motor-vacuum.show', $holdMotor));
+
+        $transaction->refresh();
+        $spareMotor->refresh();
+        $this->assertSame(VacuumMotorPm::STATUS_COMPLETED, $transaction->status);
+        $this->assertSame(VacuumMotor::PM_HOLD, $transaction->pm_result_status);
+        $this->assertSame(21, $transaction->checklistResults()->count());
+        $this->assertSame(2, $transaction->partUsages()->count());
+        $this->assertSame($today->toDateString(), $spareMotor->last_pm_date->toDateString());
+        $this->assertSame(
+            VacuumMotor::calculateNextPmDate($today)->toDateString(),
+            $spareMotor->next_pm_date->toDateString()
+        );
+
+        $firstItem = \App\Models\VacuumPmChecklistItem::query()->firstOrFail();
+        $this->assertSame(
+            'Emergency cycle remark',
+            $transaction->checklistResults()->where('checklist_item_id', $firstItem->id)->value('notes')
+        );
+
+        $detail = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $holdMotor));
+        $detail->assertOk()
+            ->assertSee('Emergency cycle remark')
+            ->assertSee($emergencyParts->first()->part_name)
+            ->assertSee($emergencyParts->last()->part_name);
 
         $this->assertDatabaseHas('vacuum_motor_installations', [
             'motor_id' => $holdMotor->id,

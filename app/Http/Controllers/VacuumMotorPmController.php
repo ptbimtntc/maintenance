@@ -322,7 +322,7 @@ class VacuumMotorPmController extends Controller
                 'reinstall_machine_no' => $originMachine,
                 'target_pm_date' => $isEmergency ? null : $oldMotor->next_pm_date,
                 'pm_result_status' => $isEmergency ? VacuumMotor::PM_HOLD : null,
-                'status' => $isEmergency ? VacuumMotorPm::STATUS_COMPLETED : VacuumMotorPm::STATUS_IN_PROGRESS,
+                'status' => VacuumMotorPm::STATUS_IN_PROGRESS,
                 'transaction_type' => $isEmergency ? VacuumMotorPm::TRANSACTION_EMERGENCY : VacuumMotorPm::TRANSACTION_PM,
                 'technician_id' => $request->user()?->id,
                 'technician_name' => $request->user()?->name,
