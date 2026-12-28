@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\RoleName;
 use App\Models\User;
 use App\Models\VacuumMotor;
+use App\Models\VacuumMotorInstallation;
 use App\Models\VacuumMotorPm;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -273,6 +274,128 @@ class PmMotorVacuumTest extends TestCase
         $this->assertSame('VAC-HOLD', $ordered[3]);
         $this->assertSame('VAC-OFF', $ordered[4]);
         $this->assertSame('VAC-SPARE', $ordered[5]);
+    }
+
+    public function test_cancel_pm_swap_restores_motors_installation_and_schedule(): void
+    {
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+        $oldLast = $today->copy()->subWeeks(31);
+        $oldMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-CANCEL-OLD',
+            'machine_no' => 'MC-CANCEL',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $oldLast->toDateString(),
+            'next_pm_date' => $today->copy()->subDays(7)->toDateString(),
+        ]);
+        VacuumMotorInstallation::create([
+            'motor_id' => $oldMotor->id,
+            'machine_no' => 'MC-CANCEL',
+            'installed_at' => $oldLast->toDateString(),
+            'action_type' => VacuumMotorInstallation::ACTION_INITIAL,
+        ]);
+
+        $spareLast = $today->copy()->subWeeks(8);
+        $spareMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-CANCEL-SPARE',
+            'machine_no' => 'SPARE 1',
+            'status' => VacuumMotor::STATUS_SPARE,
+            'last_pm_date' => $spareLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($spareLast)->toDateString(),
+        ]);
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $oldMotor), [
+            'transaction_type' => VacuumMotorPm::TRANSACTION_PM,
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '12345678',
+        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
+
+        $pm = VacuumMotorPm::query()
+            ->where('removed_motor_id', $oldMotor->id)
+            ->where('motor_id', $spareMotor->id)
+            ->firstOrFail();
+        $this->assertSame(VacuumMotorPm::STATUS_IN_PROGRESS, $pm->status);
+
+        $detail = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $oldMotor));
+        $detail->assertOk()->assertSee('Cancel PM');
+
+        $this->actingAs($staff)
+            ->post(route('reliability.pm-motor-vacuum.pms.cancel', [$oldMotor, $pm]))
+            ->assertRedirect(route('reliability.pm-motor-vacuum.show', $oldMotor));
+
+        $oldMotor->refresh();
+        $spareMotor->refresh();
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $oldMotor->status);
+        $this->assertSame('MC-CANCEL', $oldMotor->machine_no);
+        $this->assertSame($oldLast->toDateString(), $oldMotor->last_pm_date->toDateString());
+        $this->assertSame($today->copy()->subDays(7)->toDateString(), $oldMotor->next_pm_date->toDateString());
+
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $spareMotor->status);
+        $this->assertSame('SPARE 1', $spareMotor->machine_no);
+        $this->assertSame($spareLast->toDateString(), $spareMotor->last_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::calculateNextPmDate($spareLast)->toDateString(), $spareMotor->next_pm_date->toDateString());
+
+        $this->assertDatabaseMissing('vacuum_motor_pms', ['id' => $pm->id]);
+    }
+
+    public function test_cancel_emergency_replacement_restores_hold_motor_and_spare(): void
+    {
+        $staff = $this->staff();
+        $today = now()->startOfDay();
+        $holdLast = $today->copy()->addDays(20)->subWeeks(30);
+        $holdMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-CANCEL-HOLD',
+            'machine_no' => 'MC-CANCEL-HOLD',
+            'status' => VacuumMotor::STATUS_RUNNING,
+            'last_pm_date' => $holdLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($holdLast)->toDateString(),
+        ]);
+        $spareLast = $today->copy()->subWeeks(9);
+        $spareMotor = VacuumMotor::create([
+            'motor_no' => 'VAC-CANCEL-HOLD-SPARE',
+            'machine_no' => 'SPARE 2',
+            'status' => VacuumMotor::STATUS_SPARE,
+            'last_pm_date' => $spareLast->toDateString(),
+            'next_pm_date' => VacuumMotor::calculateNextPmDate($spareLast)->toDateString(),
+        ]);
+
+        $this->actingAs($staff)->post(route('reliability.pm-motor-vacuum.swap', $holdMotor), [
+            'transaction_type' => VacuumMotorPm::TRANSACTION_EMERGENCY,
+            'removal_date' => $today->toDateString(),
+            'replacement_motor_id' => $spareMotor->id,
+            'replacement_install_date' => $today->toDateString(),
+            'order_number' => '1234567890',
+        ])->assertRedirect(route('reliability.pm-motor-vacuum.show', $holdMotor));
+
+        $pm = VacuumMotorPm::query()
+            ->where('removed_motor_id', $holdMotor->id)
+            ->where('motor_id', $spareMotor->id)
+            ->firstOrFail();
+
+        $detail = $this->actingAs($staff)
+            ->get(route('reliability.pm-motor-vacuum.show', $holdMotor));
+        $detail->assertOk()->assertSee('Cancel PM');
+
+        $this->actingAs($staff)
+            ->post(route('reliability.pm-motor-vacuum.pms.cancel', [$holdMotor, $pm]))
+            ->assertRedirect(route('reliability.pm-motor-vacuum.show', $holdMotor));
+
+        $holdMotor->refresh();
+        $spareMotor->refresh();
+        $this->assertSame(VacuumMotor::STATUS_RUNNING, $holdMotor->status);
+        $this->assertSame('MC-CANCEL-HOLD', $holdMotor->machine_no);
+        $this->assertSame($holdLast->toDateString(), $holdMotor->last_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::calculateNextPmDate($holdLast)->toDateString(), $holdMotor->next_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::PM_HOLD, $holdMotor->pmStatus($today));
+
+        $this->assertSame(VacuumMotor::STATUS_SPARE, $spareMotor->status);
+        $this->assertSame('SPARE 2', $spareMotor->machine_no);
+        $this->assertSame($spareLast->toDateString(), $spareMotor->last_pm_date->toDateString());
+        $this->assertSame(VacuumMotor::calculateNextPmDate($spareLast)->toDateString(), $spareMotor->next_pm_date->toDateString());
+        $this->assertDatabaseMissing('vacuum_motor_pms', ['id' => $pm->id]);
     }
 
     public function test_motor_swap_pm_completion_and_reinstall_updates_statuses_and_30_week_cycle(): void

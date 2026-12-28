@@ -323,6 +323,8 @@ Gunakan **Reliability → PM MOTOR VACUUM** untuk memantau motor vacuum dan sikl
 
 Pada motor berstatus **HOLD**, tersedia tombol **Emergency Motor Replacement** untuk mengganti motor yang rusak sebelum jadwal PM H-14. Setelah diklik, penggunaan mengikuti tahapan PM reguler: pilih motor SPARE, isi tanggal pelepasan dan instalasi, serta Order Number emergency maksimal 10 digit angka. Setelah transaksi dikonfirmasi, isi checklist PM beserta Remarks, input part replacement beserta kuantitas dan biaya, lalu tekan **Selesaikan PM &amp; Simpan Checklist**. Motor lama menjadi SPARE, motor pengganti menjadi RUNNING pada mesin asal, siklus PM motor pengganti dimulai berdasarkan tanggal penyelesaiannya, dan histori emergency beserta checklist serta part replacement dapat dibuka kembali. Transaksi emergency tetap tercatat terpisah dari PM reguler dan tidak mengubah jadwal PM motor lain maupun memajukan status HOLD menjadi OPEN.
 
+Setelah **Simpan Pertukaran &amp; Mulai PM** atau **Konfirmasi Emergency Replacement** diklik, pengguna dapat menekan **Cancel PM** selama proses PM masih berstatus sedang berjalan. Pembatalan mengembalikan motor lama dan motor SPARE beserta status, lokasi, Last PM Date, dan Next PM Date ke kondisi sebelum pertukaran; transaksi serta catatan pertukaran yang baru saja dibuat dibatalkan. Cancel PM tidak tersedia setelah proses PM diselesaikan.
+
 **Memulai pertukaran PM**
 1. Klik motor lama yang berstatus OPEN atau MISS dan memiliki nomor mesin.
 2. Sistem menampilkan nomor motor lama, nomor mesin asal, pilihan motor SPARE, tanggal pelepasan, tanggal instalasi spare, serta Order Number yang wajib diisi.
@@ -649,6 +651,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
+| 2026-12-28 | PM Motor Vacuum: tombol **Cancel PM** ditambahkan pada transaksi pertukaran PM/EMERGENCY yang masih berjalan untuk mengembalikan status dan jadwal motor ke kondisi sebelumnya. |
 | 2026-12-22 | Master Database Motor Vacuum: Admin dapat export seluruh data ke XLSX dan import massal dengan preview, validasi kolom/duplikat/status/lokasi, serta konfirmasi sebelum penyimpanan tanpa menghapus histori. |
 | 2026-12-28 | PM Motor Vacuum: Emergency Motor Replacement untuk motor HOLD kini menjalankan seluruh tahapan PM, termasuk checklist/Remarks, part replacement, penyelesaian PM, dan histori yang dapat dibuka kembali. |
 | 2026-12-22 | PM Motor Vacuum: tombol Emergency Motor Replacement ditambahkan untuk motor HOLD, dengan Order Number emergency maksimal 10 digit dan pencatatan tipe transaksi emergency. |

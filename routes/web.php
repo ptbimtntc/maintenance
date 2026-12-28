@@ -502,6 +502,7 @@ Route::middleware(['auth', 'verified'])
         Route::get('/export', [VacuumMotorPmController::class, 'export'])->name('export');
         Route::get('/{vacuumMotor}', [VacuumMotorPmController::class, 'show'])->name('show');
         Route::post('/{vacuumMotor}/swap', [VacuumMotorPmController::class, 'storeSwap'])->name('swap');
+        Route::post('/{vacuumMotor}/pms/{pm}/cancel', [VacuumMotorPmController::class, 'cancelSwap'])->name('pms.cancel');
         Route::post('/{vacuumMotor}/pms/{pm}/complete', [VacuumMotorPmController::class, 'completePm'])->name('pms.complete');
         Route::post('/{vacuumMotor}/pms/{pm}/reinstall', [VacuumMotorPmController::class, 'reinstall'])->name('pms.reinstall');
     });

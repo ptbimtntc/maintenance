@@ -256,7 +256,9 @@ class VacuumMotorPmController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($request, $vacuumMotor, $data, $isEmergency) {
+        $cancelSnapshot = null;
+        $pmId = null;
+        DB::transaction(function () use ($request, $vacuumMotor, $data, $isEmergency, &$cancelSnapshot, &$pmId) {
             /** @var VacuumMotor $oldMotor */
             $oldMotor = VacuumMotor::query()->lockForUpdate()->findOrFail($vacuumMotor->id);
             /** @var VacuumMotor $spareMotor */
@@ -309,6 +311,24 @@ class VacuumMotorPmController extends Controller
                 ]);
             }
 
+            $cancelSnapshot = [
+                'old_motor' => [
+                    'status' => $oldMotor->status,
+                    'machine_no' => $oldMotor->machine_no,
+                    'last_pm_date' => $oldMotor->last_pm_date?->toDateString(),
+                    'next_pm_date' => $oldMotor->next_pm_date?->toDateString(),
+                ],
+                'spare_motor' => [
+                    'status' => $spareMotor->status,
+                    'machine_no' => $spareMotor->machine_no,
+                    'last_pm_date' => $spareMotor->last_pm_date?->toDateString(),
+                    'next_pm_date' => $spareMotor->next_pm_date?->toDateString(),
+                ],
+                'active_installation' => null,
+                'created_removal_installation_id' => null,
+                'created_spare_installation_id' => null,
+            ];
+
             // 1. Create PM record owned by the spare motor installed in the machine.
             $pm = VacuumMotorPm::create([
                 'motor_id' => $spareMotor->id,
@@ -328,6 +348,7 @@ class VacuumMotorPmController extends Controller
                 'technician_name' => $request->user()?->name,
                 'notes' => $data['notes'] ?? null,
             ]);
+            $pmId = $pm->id;
 
             // 2. Close active installation record of old motor if exists
             $activeInstall = VacuumMotorInstallation::query()
@@ -338,6 +359,16 @@ class VacuumMotorPmController extends Controller
                 ->first();
 
             if ($activeInstall) {
+                $cancelSnapshot['active_installation'] = [
+                    'id' => $activeInstall->id,
+                    'removed_at' => $activeInstall->removed_at?->toDateString(),
+                    'replaced_by_motor_id' => $activeInstall->replaced_by_motor_id,
+                    'pm_record_id' => $activeInstall->pm_record_id,
+                    'order_number' => $activeInstall->order_number,
+                    'action_type' => $activeInstall->action_type,
+                    'performed_by' => $activeInstall->performed_by,
+                    'notes' => $activeInstall->notes,
+                ];
                 $activeInstall->update([
                     'removed_at' => $data['removal_date'],
                     'replaced_by_motor_id' => $spareMotor->id,
@@ -348,7 +379,7 @@ class VacuumMotorPmController extends Controller
                         : VacuumMotorInstallation::ACTION_PM_REMOVAL,
                 ]);
             } else {
-                VacuumMotorInstallation::create([
+                $createdRemovalInstall = VacuumMotorInstallation::create([
                     'motor_id' => $oldMotor->id,
                     'machine_no' => $originMachine,
                     'installed_at' => $oldMotor->last_pm_date ?? $data['removal_date'],
@@ -361,6 +392,7 @@ class VacuumMotorPmController extends Controller
                         : VacuumMotorInstallation::ACTION_PM_REMOVAL,
                     'performed_by' => $request->user()?->id,
                 ]);
+                $cancelSnapshot['created_removal_installation_id'] = $createdRemovalInstall->id;
             }
 
             $spareSlot = trim((string) $spareMotor->machine_no);
@@ -395,7 +427,7 @@ class VacuumMotorPmController extends Controller
             ]);
 
             // 5. Log installation history for the spare motor
-            VacuumMotorInstallation::create([
+            $createdSpareInstall = VacuumMotorInstallation::create([
                 'motor_id' => $spareMotor->id,
                 'machine_no' => $originMachine,
                 'installed_at' => $data['replacement_install_date'],
@@ -409,11 +441,109 @@ class VacuumMotorPmController extends Controller
                     ? "Emergency replacement menggantikan {$oldMotor->motor_no}"
                     : "Menggantikan {$oldMotor->motor_no} untuk PM",
             ]);
+            $cancelSnapshot['created_spare_installation_id'] = $createdSpareInstall->id;
         });
+
+        if ($pmId !== null && $cancelSnapshot !== null) {
+            $request->session()->put('vacuum_pm_cancel_snapshot_'.$pmId, $cancelSnapshot);
+        }
 
         return redirect()
             ->route('reliability.pm-motor-vacuum.show', $vacuumMotor)
             ->with('status', 'Proses pertukaran motor dan pencatatan PM berhasil disimpan.');
+    }
+
+    public function cancelSwap(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse
+    {
+        $this->authorize('performPm', $vacuumMotor);
+        abort_unless(
+            $pm->motor_id === $vacuumMotor->id
+            || $pm->removed_motor_id === $vacuumMotor->id
+            || $pm->replacement_motor_id === $vacuumMotor->id,
+            404
+        );
+
+        if ($pm->status !== VacuumMotorPm::STATUS_IN_PROGRESS) {
+            throw ValidationException::withMessages([
+                'pm' => 'PM yang sudah selesai tidak dapat dibatalkan.',
+            ]);
+        }
+
+        $snapshot = $request->session()->get('vacuum_pm_cancel_snapshot_'.$pm->id);
+        if (! is_array($snapshot)
+            || ! isset($snapshot['old_motor'])
+            || ! isset($snapshot['spare_motor'])) {
+            throw ValidationException::withMessages([
+                'pm' => 'Data pembatalan tidak tersedia. Pertukaran tidak dibatalkan untuk menjaga konsistensi motor.',
+            ]);
+        }
+
+        DB::transaction(function () use ($pm, $snapshot) {
+            $pm = VacuumMotorPm::query()->lockForUpdate()->findOrFail($pm->id);
+            if ($pm->status !== VacuumMotorPm::STATUS_IN_PROGRESS) {
+                throw ValidationException::withMessages([
+                    'pm' => 'PM yang sudah selesai tidak dapat dibatalkan.',
+                ]);
+            }
+
+            $activeInstallation = $snapshot['active_installation'] ?? null;
+            if (is_array($activeInstallation) && isset($activeInstallation['id'])) {
+                $installation = VacuumMotorInstallation::query()
+                    ->lockForUpdate()
+                    ->find($activeInstallation['id']);
+                if ($installation) {
+                    $installation->update([
+                        'removed_at' => $activeInstallation['removed_at'],
+                        'replaced_by_motor_id' => $activeInstallation['replaced_by_motor_id'],
+                        'pm_record_id' => $activeInstallation['pm_record_id'],
+                        'order_number' => $activeInstallation['order_number'],
+                        'action_type' => $activeInstallation['action_type'],
+                        'performed_by' => $activeInstallation['performed_by'],
+                        'notes' => $activeInstallation['notes'],
+                    ]);
+                }
+            }
+
+            $createdRemovalInstallationId = $snapshot['created_removal_installation_id'] ?? null;
+            if ($createdRemovalInstallationId) {
+                VacuumMotorInstallation::whereKey($createdRemovalInstallationId)->delete();
+            }
+
+            $createdSpareInstallationId = $snapshot['created_spare_installation_id'] ?? null;
+            if ($createdSpareInstallationId) {
+                VacuumMotorInstallation::whereKey($createdSpareInstallationId)->delete();
+            }
+
+            $oldSnapshot = $snapshot['old_motor'];
+            $oldMotor = VacuumMotor::query()->lockForUpdate()->find($pm->removed_motor_id);
+            if ($oldMotor) {
+                $oldMotor->update([
+                    'status' => $oldSnapshot['status'],
+                    'machine_no' => $oldSnapshot['machine_no'],
+                    'last_pm_date' => $oldSnapshot['last_pm_date'],
+                    'next_pm_date' => $oldSnapshot['next_pm_date'],
+                ]);
+            }
+
+            $spareSnapshot = $snapshot['spare_motor'];
+            $spareMotor = VacuumMotor::query()->lockForUpdate()->find($pm->motor_id);
+            if ($spareMotor) {
+                $spareMotor->update([
+                    'status' => $spareSnapshot['status'],
+                    'machine_no' => $spareSnapshot['machine_no'],
+                    'last_pm_date' => $spareSnapshot['last_pm_date'],
+                    'next_pm_date' => $spareSnapshot['next_pm_date'],
+                ]);
+            }
+
+            $pm->delete();
+        });
+
+        $request->session()->forget('vacuum_pm_cancel_snapshot_'.$pm->id);
+
+        return redirect()
+            ->route('reliability.pm-motor-vacuum.show', $vacuumMotor)
+            ->with('status', 'Pertukaran PM dibatalkan. Status dan jadwal motor dikembalikan ke kondisi sebelum pertukaran.');
     }
 
     public function completePm(Request $request, VacuumMotor $vacuumMotor, VacuumMotorPm $pm): RedirectResponse

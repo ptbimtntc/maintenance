@@ -202,6 +202,12 @@ $partsPayload = $parts->map(fn ($p) => [
                             </p>
                         </div>
                         <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">PM Periode: 30 W</span>
+                        <form method="POST" action="{{ route('reliability.pm-motor-vacuum.pms.cancel', [$motor, $activePm]) }}" onsubmit="return confirm('Batalkan pertukaran PM ini? Status dan jadwal motor akan dikembalikan ke kondisi sebelum pertukaran.')">
+                            @csrf
+                            <button type="submit" class="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">
+                                Cancel PM
+                            </button>
+                        </form>
                     </div>
 
                     <form method="POST" action="{{ route('reliability.pm-motor-vacuum.pms.complete', [$motor, $activePm]) }}" class="space-y-6">
