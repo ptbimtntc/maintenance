@@ -257,6 +257,24 @@ class ShiftCommTest extends TestCase
             ->assertDontSee('Peringatan Problem Berulang TS');
     }
 
+    public function test_shift_comm_list_displays_each_entry_progress(): void
+    {
+        $user = $this->staff();
+        $this->actingAs($user)->post(route('shift-comm.store'), $this->payload([
+            'progress' => 'Replacing damaged roller',
+        ]))->assertRedirect();
+        $this->actingAs($user)->post(route('shift-comm.store'), $this->payload([
+            'machine_no' => 'DR-13',
+            'progress' => 'Waiting for spare parts',
+        ]))->assertRedirect();
+
+        $this->actingAs($user)->get(route('shift-comm.index'))
+            ->assertOk()
+            ->assertSee('Progress')
+            ->assertSee('Replacing damaged roller')
+            ->assertSee('Waiting for spare parts');
+    }
+
     public function test_dynamic_rolling_days_setting_reflected_in_view(): void
     {
         $user = $this->staff();

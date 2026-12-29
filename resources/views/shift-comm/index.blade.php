@@ -137,13 +137,14 @@
                     <tr>
                         <th class="px-3 py-2.5 lg:w-[9%] lg:px-2">ID</th>
                         <th class="px-3 py-2.5 lg:w-[11%] lg:px-2">Date / Shift</th>
-                        <th class="px-3 py-2.5 lg:w-[7%] lg:px-2">Team</th>
-                        <th class="px-3 py-2.5 lg:w-[9%] lg:px-2">Machine</th>
-                        <th class="px-3 py-2.5 lg:px-2">Problem</th>
+                        <th class="px-3 py-2.5 lg:w-[6%] lg:px-2">Team</th>
+                        <th class="px-3 py-2.5 lg:w-[8%] lg:px-2">Machine</th>
+                        <th class="px-3 py-2.5 lg:w-[14%] lg:px-2">Problem</th>
+                        <th class="px-3 py-2.5 lg:w-[16%] lg:px-2">Progress</th>
                         <th class="px-3 py-2.5 lg:w-[11%] lg:px-2">Construction</th>
                         <th class="px-3 py-2.5 lg:w-[10%] lg:px-2">Torsion Shaft</th>
                         <th class="px-3 py-2.5 text-right lg:w-[7%] lg:px-2">Length (m)</th>
-                        <th class="px-3 py-2.5 text-right lg:w-[9%] lg:px-2">Actions</th>
+                        <th class="px-3 py-2.5 text-right lg:w-[8%] lg:px-2">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100">
@@ -162,7 +163,8 @@
                                 <div class="text-xs text-neutral-500">{{ $comm->machine_type ?: '-' }}</div>
                             </td>
                             <td class="px-3 py-2.5 text-neutral-700 lg:px-2"><div class="line-clamp-2 break-words" title="{{ $comm->problem }}">{{ $comm->problem }}</div></td>
-                            <td class="break-words px-3 py-2.5 text-neutral-700 lg:px-2">{{ $comm->construction }}</td>
+                            <td class="px-3 py-2.5 text-neutral-700 lg:px-2"><div class="line-clamp-2 [overflow-wrap:anywhere]" title="{{ $comm->progress }}">{{ $comm->progress ?: '-' }}</div></td>
+                            <td class="px-3 py-2.5 text-neutral-700 lg:px-2"><div class="line-clamp-2 [overflow-wrap:anywhere]" title="{{ $comm->construction }}">{{ $comm->construction ?: '-' }}</div></td>
                             <td class="px-3 py-2.5 lg:px-2">
                                 @if ($comm->is_torsion_shaft)
                                     <span class="inline-block rounded-full bg-danger-50 px-2 py-0.5 text-[11px] font-semibold text-danger-700 ring-1 ring-inset ring-danger-200">YA - {{ $comm->torsionRelayLabel() }}</span>
@@ -194,7 +196,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-12 text-center">
+                            <td colspan="10" class="px-4 py-12 text-center">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mx-auto h-10 w-10 text-neutral-300"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
                                 <p class="mt-2 text-sm text-neutral-500">No Shift Comm entries found.</p>
                             </td>
