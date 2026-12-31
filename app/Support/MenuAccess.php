@@ -51,6 +51,7 @@ class MenuAccess
             SidebarMenu::Lototo->value => $can(PermissionName::ViewSafety),
             SidebarMenu::PmMotorVacuum->value => ! $isGuest,
             SidebarMenu::PmMotorVacuumMasterData->value => $can(PermissionName::ManageMasterData),
+            SidebarMenu::PmCbBfoldInspection->value => ! $isGuest,
             SidebarMenu::Reports->value => $can(PermissionName::ViewReports),
             SidebarMenu::News->value => $can(PermissionName::ManageNews),
             SidebarMenu::Help->value => true,

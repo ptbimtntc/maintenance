@@ -137,7 +137,8 @@ class HelpTest extends TestCase
             'training-calendar' => 'training.calendar', 'training-records' => 'training.records.index',
             'certificates' => 'certificates.index', 'recertification' => 'certificates.recertification',
             'signatories' => 'signatories.index', 'development-plans' => 'development-plans.index',
-            'lototo' => 'safety.lototo.index', 'reports' => 'reports.index', 'news' => 'news.index',
+            'lototo' => 'safety.lototo.index', 'pm-cb-bfold-inspection' => 'reliability.belt-ll-bfold.index',
+            'reports' => 'reports.index', 'news' => 'news.index',
         ];
 
         foreach (RoleName::cases() as $role) {

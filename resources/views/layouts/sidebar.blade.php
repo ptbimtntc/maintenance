@@ -21,6 +21,7 @@ $signatoriesActive = request()->routeIs('signatories.*');
 $developmentPlansActive = request()->routeIs('development-plans.*');
 $lototoActive = request()->routeIs('safety.lototo.*');
 $pmMotorVacuumActive = request()->routeIs('reliability.pm-motor-vacuum.*');
+$beltLlBfoldActive = request()->routeIs('reliability.belt-ll-bfold.*');
 $reliabilityMasterDataActive = request()->routeIs('reliability.master-data.*');
 $reportsActive = request()->routeIs('reports.*');
 $userManagementActive = request()->routeIs('admin.users.*');
@@ -76,6 +77,7 @@ $showSignatories = $canViewCertificates && ! $isGuest && $visible(\App\Enums\Sid
 $showDevelopmentPlans = $canViewDevelopmentPlans && $visible(\App\Enums\SidebarMenu::DevelopmentPlans);
 $showLototo = $canViewSafety && $visible(\App\Enums\SidebarMenu::Lototo);
 $showPmMotorVacuum = ! $isGuest && $visible(\App\Enums\SidebarMenu::PmMotorVacuum);
+$showBeltLlBfold = ! $isGuest && $visible(\App\Enums\SidebarMenu::PmCbBfoldInspection);
 $showReliabilityMasterData = $canManageMasterData && $visible(\App\Enums\SidebarMenu::PmMotorVacuumMasterData);
 $showReports = $canViewReports && $visible(\App\Enums\SidebarMenu::Reports);
 $showNews = $canManageNews && $visible(\App\Enums\SidebarMenu::News);
@@ -88,7 +90,7 @@ $showOrganizationSection = $showEmployees || $showOrgChart || $showQrCodes || $s
 $showCompetencySection = $showJobDescriptions || $showSkills || $showSkillMatrix || $showCompetencyGap;
 $showTrainingSection = $showTrainingManagement || $showTrainingCalendar || $showTrainingRecords || $showCertificates || $showRecertification || $showSignatories || $showDevelopmentPlans;
 $showSafetySection = $showLototo;
-$showReliabilitySection = $showPmMotorVacuum || $showReliabilityMasterData;
+$showReliabilitySection = $showPmMotorVacuum || $showBeltLlBfold || $showReliabilityMasterData;
 $showInsightsSection = $showReports || $showOrganization || $canManageUsers || $canManageSettings || $showNews;
 
 // Each collapsible group starts open automatically when the current page
@@ -99,7 +101,7 @@ $trainingSectionActive = $trainingManagementActive || $trainingCalendarActive ||
     || $certificatesActive || $recertificationActive || $signatoriesActive || $developmentPlansActive;
 $taskSectionActive = $myTaskActive || $shiftCommActive || $projectsActive;
 $safetySectionActive = $lototoActive;
-$reliabilitySectionActive = $pmMotorVacuumActive || $reliabilityMasterDataActive;
+$reliabilitySectionActive = $pmMotorVacuumActive || $beltLlBfoldActive || $reliabilityMasterDataActive;
 $insightsSectionActive = $organizationActive || request()->routeIs('admin.menu-visibility.*') || $reportsActive || $userManagementActive || $roleManagementActive || $auditLogActive || $emailLogActive || $settingsActive || $newsActive;
 $groupIcons = [
     'Task' => 'M9 12.75L11.25 15 15 9.75M6 4.5h12A1.5 1.5 0 0119.5 6v12a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V6A1.5 1.5 0 016 4.5z',
@@ -280,6 +282,11 @@ $mobile = $mobile ?? false;
                 @if ($showPmMotorVacuum)
                     <x-nav-item :href="route('reliability.pm-motor-vacuum.index')" :active="$pmMotorVacuumActive" icon="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.014a3.375 3.375 0 013.375 3.375c0 .174-.024.35-.014.523M11.42 15.17l1.008-1.24">
                         PM MOTOR VACUUM
+                    </x-nav-item>
+                @endif
+                @if ($showBeltLlBfold)
+                    <x-nav-item :href="route('reliability.belt-ll-bfold.index')" :active="$beltLlBfoldActive" icon="M4.5 7.5h15m-15 9h15M6 4.5h12a1.5 1.5 0 011.5 1.5v12a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V6A1.5 1.5 0 016 4.5z">
+                        PM C&amp;B Inspection
                     </x-nav-item>
                 @endif
                 @if ($showReliabilityMasterData)

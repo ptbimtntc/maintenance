@@ -4,9 +4,12 @@ use App\Enums\MenuKey;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BeltLlBfoldController;
+use App\Http\Controllers\BeltLlBfoldMasterDataController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CompetencyGapAnalysisController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailLogController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDevelopmentPlanController;
 use App\Http\Controllers\EmployeeOnboardingController;
@@ -15,29 +18,27 @@ use App\Http\Controllers\EmployeeSkillChecklistController;
 use App\Http\Controllers\GuestSessionController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\JobDescriptionController;
-use App\Http\Controllers\LototoBoardSettingsController;
 use App\Http\Controllers\LototoBoardsController;
+use App\Http\Controllers\LototoBoardSettingsController;
 use App\Http\Controllers\LototoController;
 use App\Http\Controllers\LototoHistoryController;
 use App\Http\Controllers\LototoToolController;
-use App\Http\Middleware\AllowLototoQrForm;
-use App\Http\Middleware\LogLototoFormAuthorization;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MenuVisibilityController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganizationChartController;
-use App\Http\Controllers\PlantManagerController;
 use App\Http\Controllers\OvertimeController;
+use App\Http\Controllers\PlantManagerController;
 use App\Http\Controllers\PositionDefaultSkillController;
 use App\Http\Controllers\PositionSkillRequirementController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PublicCertificateController;
 use App\Http\Controllers\ReliabilityMasterDataController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SettingController;
-use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ShiftCommController;
 use App\Http\Controllers\SignatoryController;
 use App\Http\Controllers\SkillCatalogController;
@@ -53,6 +54,8 @@ use App\Http\Controllers\TrainingRecordController;
 use App\Http\Controllers\TrainingSessionController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VacuumMotorPmController;
+use App\Http\Middleware\AllowLototoQrForm;
+use App\Http\Middleware\LogLototoFormAuthorization;
 use Illuminate\Support\Facades\Route;
 
 Route::match(['get', 'post'], '/guest-login', [GuestSessionController::class, 'start'])->name('guest-login');
@@ -359,10 +362,10 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageUsers->value
     ->prefix('email-logs')
     ->name('email-logs.')
     ->group(function () {
-        Route::get('/', [\App\Http\Controllers\EmailLogController::class, 'index'])->name('index');
-        Route::get('/{emailLog}', [\App\Http\Controllers\EmailLogController::class, 'show'])->name('show');
-        Route::get('/{emailLog}/body', [\App\Http\Controllers\EmailLogController::class, 'body'])->name('body');
-        Route::post('/{emailLog}/resend', [\App\Http\Controllers\EmailLogController::class, 'resend'])->name('resend');
+        Route::get('/', [EmailLogController::class, 'index'])->name('index');
+        Route::get('/{emailLog}', [EmailLogController::class, 'show'])->name('show');
+        Route::get('/{emailLog}/body', [EmailLogController::class, 'body'])->name('body');
+        Route::post('/{emailLog}/resend', [EmailLogController::class, 'resend'])->name('resend');
     });
 
 Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageUsers->value])
@@ -505,6 +508,29 @@ Route::middleware(['auth', 'verified'])
         Route::post('/{vacuumMotor}/pms/{pm}/cancel', [VacuumMotorPmController::class, 'cancelSwap'])->name('pms.cancel');
         Route::post('/{vacuumMotor}/pms/{pm}/complete', [VacuumMotorPmController::class, 'completePm'])->name('pms.complete');
         Route::post('/{vacuumMotor}/pms/{pm}/reinstall', [VacuumMotorPmController::class, 'reinstall'])->name('pms.reinstall');
+    });
+
+Route::middleware(['auth', 'verified'])
+    ->prefix('reliability/belt-ll-bfold')
+    ->name('reliability.belt-ll-bfold.')
+    ->group(function () {
+        Route::get('/', [BeltLlBfoldController::class, 'index'])->name('index');
+        Route::get('/export', [BeltLlBfoldController::class, 'export'])->name('export');
+        Route::get('/machines/{cycleMachine}/action', [BeltLlBfoldController::class, 'action'])->name('action');
+        Route::post('/machines/{cycleMachine}/action', [BeltLlBfoldController::class, 'storeAction'])->name('action.store');
+    });
+
+Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->value])
+    ->prefix('reliability/belt-ll-bfold/master-data')
+    ->name('reliability.belt-ll-bfold.master-data.')
+    ->group(function () {
+        Route::get('/', [BeltLlBfoldMasterDataController::class, 'index'])->name('index');
+        Route::post('/machines', [BeltLlBfoldMasterDataController::class, 'storeMachine'])->name('machines.store');
+        Route::put('/machines/{machine}', [BeltLlBfoldMasterDataController::class, 'updateMachine'])->name('machines.update');
+        Route::delete('/machines/{machine}', [BeltLlBfoldMasterDataController::class, 'destroyMachine'])->name('machines.destroy');
+        Route::post('/items', [BeltLlBfoldMasterDataController::class, 'storeItem'])->name('items.store');
+        Route::put('/items/{item}', [BeltLlBfoldMasterDataController::class, 'updateItem'])->name('items.update');
+        Route::delete('/items/{item}', [BeltLlBfoldMasterDataController::class, 'destroyItem'])->name('items.destroy');
     });
 
 Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->value])

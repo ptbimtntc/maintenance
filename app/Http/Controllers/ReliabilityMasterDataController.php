@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\BeltLlBfoldInspectionItem;
+use App\Models\BeltLlBfoldMachine;
 use App\Models\VacuumMotor;
 use App\Models\VacuumMotorInstallation;
 use App\Models\VacuumMotorPm;
@@ -79,6 +81,12 @@ class ReliabilityMasterDataController extends Controller
             'expiredUnarchivedCount' => $expiredUnarchivedCount,
             'archivedDeletableCount' => $archivedDeletableCount,
             'archives' => $archives,
+            'beltLlBfoldMachines' => $tab === 'belt-bfold'
+                ? BeltLlBfoldMachine::query()->orderBy('machine_no')->get()
+                : collect(),
+            'beltLlBfoldItems' => $tab === 'belt-bfold'
+                ? BeltLlBfoldInspectionItem::query()->orderBy('sort_order')->orderBy('id')->get()
+                : collect(),
         ]);
     }
 

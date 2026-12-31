@@ -34,6 +34,10 @@
                class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'retention' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
                 D. Pengaturan Retensi Checklist
             </a>
+            <a href="{{ route('reliability.master-data.index', ['tab' => 'belt-bfold']) }}"
+               class="rounded-md px-3.5 py-2 text-sm font-medium {{ $tab === 'belt-bfold' ? 'bg-brand-600 text-white' : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-50' }}">
+                E. PM C&amp;B Inspection
+            </a>
         </div>
 
         {{-- TAB A: Master Database Motor Vacuum --}}
@@ -451,6 +455,14 @@
                     </div>
                 </div>
             </div>
+        @endif
+
+        {{-- TAB E: PM C&B Inspection --}}
+        @if ($tab === 'belt-bfold')
+            @include('reliability.belt-ll-bfold._master-data', [
+                'machines' => $beltLlBfoldMachines,
+                'items' => $beltLlBfoldItems,
+            ])
         @endif
     </div>
 </x-app-layout>

@@ -23,3 +23,5 @@ Schedule::command('app:send-combined-report')->monthlyOn(1, '07:30');
 // Project owners get one email per morning listing their unfinished tasks
 // due tomorrow (H-1) and today (H).
 Schedule::command('app:send-project-due-reminders')->dailyAt('07:00');
+
+Schedule::command('app:prepare-belt-ll-bfold-cycle')->dailyAt('00:05');

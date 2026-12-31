@@ -35,6 +35,7 @@ enum SidebarMenu: string
     case Lototo = 'lototo';
     case PmMotorVacuum = 'pm-motor-vacuum';
     case PmMotorVacuumMasterData = 'pm-motor-vacuum-master-data';
+    case PmCbBfoldInspection = 'pm-cb-bfold-inspection';
     case Reports = 'reports';
     case News = 'news';
     case Help = 'help';
@@ -65,6 +66,7 @@ enum SidebarMenu: string
             self::Lototo => 'LOTOTO',
             self::PmMotorVacuum => 'PM MOTOR VACUUM',
             self::PmMotorVacuumMasterData => 'Master Data',
+            self::PmCbBfoldInspection => 'PM C&B Inspection',
             self::Reports => 'Reports',
             self::News => 'News',
             self::Help => 'Help',
@@ -80,7 +82,7 @@ enum SidebarMenu: string
             self::TrainingManagement, self::TrainingCalendar, self::TrainingRecords, self::Certificates,
             self::Recertification, self::Signatories, self::DevelopmentPlans => 'Training & Development',
             self::Lototo => 'Safety',
-            self::PmMotorVacuum, self::PmMotorVacuumMasterData => 'Reliability',
+            self::PmMotorVacuum, self::PmMotorVacuumMasterData, self::PmCbBfoldInspection => 'Reliability',
             self::Reports, self::News, self::Help => 'Insights & System',
         };
     }
@@ -120,6 +122,7 @@ enum SidebarMenu: string
             self::Lototo => ['safety.lototo.*'],
             self::PmMotorVacuum => ['reliability.pm-motor-vacuum.*'],
             self::PmMotorVacuumMasterData => ['reliability.master-data.*'],
+            self::PmCbBfoldInspection => ['reliability.belt-ll-bfold.*'],
             self::Reports => ['reports.*'],
             self::News => ['news.*'],
             self::Help => ['help.*'],
