@@ -525,6 +525,10 @@ Route::middleware(['auth', 'verified', 'can:'.PermissionName::ManageMasterData->
     ->name('reliability.belt-ll-bfold.master-data.')
     ->group(function () {
         Route::get('/', [BeltLlBfoldMasterDataController::class, 'index'])->name('index');
+        Route::get('/machines/export', [BeltLlBfoldMasterDataController::class, 'exportMachines'])->name('machines.export');
+        Route::post('/machines/import/preview', [BeltLlBfoldMasterDataController::class, 'previewMachineImport'])->name('machines.import.preview');
+        Route::post('/machines/import/confirm', [BeltLlBfoldMasterDataController::class, 'confirmMachineImport'])->name('machines.import.confirm');
+        Route::post('/machines/import/cancel', [BeltLlBfoldMasterDataController::class, 'cancelMachineImport'])->name('machines.import.cancel');
         Route::post('/machines', [BeltLlBfoldMasterDataController::class, 'storeMachine'])->name('machines.store');
         Route::put('/machines/{machine}', [BeltLlBfoldMasterDataController::class, 'updateMachine'])->name('machines.update');
         Route::delete('/machines/{machine}', [BeltLlBfoldMasterDataController::class, 'destroyMachine'])->name('machines.destroy');

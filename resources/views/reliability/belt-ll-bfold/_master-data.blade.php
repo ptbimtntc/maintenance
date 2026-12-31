@@ -6,10 +6,58 @@
         </section>
 
         <section class="glass-card space-y-4 rounded-2xl p-4 sm:p-5">
-            <div>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
                 <h2 class="text-lg font-bold text-neutral-900">Master Database Mesin</h2>
                 <p class="text-xs text-neutral-600">Standar tension boleh dikosongkan sampai tersedia dari SOP. Isi satuan sesuai sumber standar.</p>
+                <p class="mt-1 text-xs text-neutral-500">Import memakai template dari Export. Baris dengan No. Mesin sama akan memperbarui master tersebut.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('reliability.belt-ll-bfold.master-data.machines.export') }}" class="glass-btn glass-btn--secondary rounded-lg px-3 py-2 text-sm font-semibold">Export XLSX</a>
+                    <form method="POST" action="{{ route('reliability.belt-ll-bfold.master-data.machines.import.preview') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                        @csrf
+                        <input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required class="block max-w-56 text-xs">
+                        <button type="submit" class="glass-btn glass-btn--secondary rounded-lg px-3 py-2 text-sm font-semibold">Preview Import</button>
+                    </form>
+                </div>
             </div>
+
+            @if (! empty($machineImportPreview))
+                <div class="rounded-xl border border-amber-300/70 bg-white/40 p-4">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-semibold text-neutral-900">Preview Import Master Mesin</h3>
+                            <p class="text-xs text-neutral-600">Belum ada data yang disimpan. Baris tidak valid harus diperbaiki sebelum import dapat dikonfirmasi.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <form method="POST" action="{{ route('reliability.belt-ll-bfold.master-data.machines.import.cancel') }}">@csrf<button class="glass-btn glass-btn--secondary rounded-lg px-3 py-2 text-sm">Batalkan</button></form>
+                            @if (collect($machineImportPreview)->every(fn ($row) => empty($row['errors'])))
+                                <form method="POST" action="{{ route('reliability.belt-ll-bfold.master-data.machines.import.confirm') }}">@csrf<button class="glass-btn glass-btn--primary rounded-lg px-3 py-2 text-sm font-semibold">Konfirmasi &amp; Simpan</button></form>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto rounded-lg">
+                        <table class="min-w-full divide-y divide-white/60 text-xs">
+                            <thead class="bg-white/50 text-left font-semibold uppercase text-neutral-600">
+                                <tr><th class="px-2 py-2">Baris</th><th class="px-2 py-2">Aksi</th><th class="px-2 py-2">No. Mesin</th><th class="px-2 py-2">Tipe</th><th class="px-2 py-2">Belt</th><th class="px-2 py-2">Satuan</th><th class="px-2 py-2">Standar 390H</th><th class="px-2 py-2">Standar 1400XPZ</th><th class="px-2 py-2">Standar 480H GB</th><th class="px-2 py-2">Standar 480H LL</th><th class="px-2 py-2">Validasi</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/50">
+                                @foreach ($machineImportPreview as $row)
+                                    <tr class="{{ empty($row['errors']) ? '' : 'bg-danger-50/70' }}">
+                                        <td class="px-2 py-2">{{ $row['row'] }}</td><td class="px-2 py-2 font-semibold">{{ $row['action'] }}</td>
+                                        <td class="px-2 py-2">{{ $row['machine_no'] ?: '—' }}</td><td class="px-2 py-2">{{ $row['machine_type'] ?: '—' }}</td>
+                                        <td class="px-2 py-2">{{ $row['belt_used'] ?: '—' }}</td><td class="px-2 py-2">{{ $row['tension_unit'] ?: '—' }}</td>
+                                        <td class="px-2 py-2">{{ $row['tension_390h'] ?? '—' }}</td><td class="px-2 py-2">{{ $row['tension_1400xpz'] ?? '—' }}</td>
+                                        <td class="px-2 py-2">{{ $row['tension_480h_gb'] ?? '—' }}</td><td class="px-2 py-2">{{ $row['tension_480h_ll'] ?? '—' }}</td>
+                                        <td class="px-2 py-2 {{ empty($row['errors']) ? 'text-success-700' : 'text-danger-700' }}">{{ empty($row['errors']) ? 'Valid' : implode(' ', $row['errors']) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('reliability.belt-ll-bfold.master-data.machines.store') }}" class="grid gap-3 rounded-xl bg-white/35 p-3 sm:grid-cols-2 lg:grid-cols-4">
                 @csrf
                 <div><label class="mb-1 block text-xs font-medium text-neutral-600">No. Mesin</label><input name="machine_no" required maxlength="50" value="{{ old('machine_no') }}" class="w-full rounded-lg text-sm"></div>

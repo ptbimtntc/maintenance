@@ -344,7 +344,7 @@ Gunakan **Reliability → PM C&B Inspection** untuk inspeksi seluruh mesin pada 
 Klik **Action** pada mesin OPEN. Form menampilkan PIC Action dan tanggal inspeksi, kondisi Belt, empat input frekuensi tension, kondisi Timing Pulley, kondisi Bearing Adjuster, Order Number, dan Action Note. Setiap item memiliki nilai **Before** dan **After**. Standar frekuensi yang belum diisi akan tampil sebagai **Belum tersedia**—gunakan nilai dari SOP, bukan perkiraan. Setelah disimpan, status menjadi FINISHED; **Detail** dapat dibuka kembali dan data tetap tersimpan pada siklusnya.
 
 <!-- only:admin -->
-Admin mengelola mesin, tipe, belt, satuan dan standar tension, serta item/opsi inspeksi pada tab **PM C&B Inspection** di **Reliability → Master Data**. Tab ini menambah pengelolaan PM C&B pada halaman Master Data Reliability yang sudah ada; data PM C&B tetap disimpan terpisah dari master Motor Vacuum, checklist, dan part agar tidak saling mengubah. Perubahan master berlaku untuk siklus mendatang dan tidak mengubah snapshot siklus/inspeksi lama. Hapus mesin hanya mengeluarkannya dari pendaftaran siklus berikutnya. Nilai standar tension boleh dibiarkan kosong sampai referensi SOP tersedia.
+Admin mengelola mesin, tipe, belt, satuan dan standar tension, serta item/opsi inspeksi pada tab **PM C&B Inspection** di **Reliability → Master Data**. Tab ini menambah pengelolaan PM C&B pada halaman Master Data Reliability yang sudah ada; data PM C&B tetap disimpan terpisah dari master Motor Vacuum, checklist, dan part agar tidak saling mengubah. Di bagian Master Database Mesin tersedia **Export XLSX** dan **Preview Import**. Gunakan hasil export sebagai template; pertahankan semua kolom. Import mengenali **No. Mesin** sebagai kunci: nomor yang sudah ada diperbarui, nomor baru ditambahkan. Periksa preview dan pilih **Konfirmasi & Simpan**; baris duplikat atau nilai tension yang bukan angka nol atau lebih harus diperbaiki dan tidak bisa dikonfirmasi. Import tidak menghapus mesin yang tidak ada di file. Perubahan master berlaku untuk siklus mendatang dan tidak mengubah snapshot siklus/inspeksi lama. Hapus mesin hanya mengeluarkannya dari pendaftaran siklus berikutnya. Nilai standar tension boleh dibiarkan kosong sampai referensi SOP tersedia.
 <!-- /only -->
 <!-- /only -->
 
@@ -662,7 +662,7 @@ Tambahkan satu baris setiap kali aplikasi berubah dan tutorial diperbarui. Yang 
 
 | Tanggal | Perubahan pada tutorial |
 |---|---|
-| 2026-12-31 | Reliability: submenu PM C&B Inspection dan tab master PM C&B terintegrasi pada Reliability → Master Data tanpa mencampur data PM Motor Vacuum. |
+| 2026-12-31 | Reliability: submenu PM C&B Inspection dan tab master PM C&B terintegrasi pada Reliability → Master Data tanpa mencampur data PM Motor Vacuum; export dan import XLSX master mesin memakai preview dan konfirmasi. |
 | 2026-12-29 | Shift Comm: Progress ditampilkan langsung di tabel; teks Construction pada detail membungkus dengan rapi dan tidak bertumpuk dengan Length. |
 | 2026-12-28 | PM Motor Vacuum: tombol **Cancel PM** ditambahkan pada transaksi pertukaran PM/EMERGENCY yang masih berjalan untuk mengembalikan status dan jadwal motor ke kondisi sebelumnya. |
 | 2026-12-22 | Master Database Motor Vacuum: Admin dapat export seluruh data ke XLSX dan import massal dengan preview, validasi kolom/duplikat/status/lokasi, serta konfirmasi sebelum penyimpanan tanpa menghapus histori. |

@@ -12,8 +12,12 @@ use App\Models\User;
 use App\Services\BeltLlBfoldCycleService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Tests\TestCase;
 
 class BeltLlBfoldInspectionTest extends TestCase
@@ -41,6 +45,35 @@ class BeltLlBfoldInspectionTest extends TestCase
             'machine_type' => 'BFOLD',
             'belt_used' => '480H GB',
         ]);
+    }
+
+    private function machineWorkbookUpload(array $rows): UploadedFile
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            'No. Mesin',
+            'Tipe Mesin',
+            'Belt yang digunakan',
+            'Satuan Frekuensi',
+            'Standar 390H',
+            'Standar 1400XPZ',
+            'Standar 480H GB',
+            'Standar 480H LL',
+        ], null, 'A1');
+
+        foreach ($rows as $index => $row) {
+            $rowNumber = $index + 2;
+            $sheet->setCellValueExplicit('A'.$rowNumber, (string) $row[0], DataType::TYPE_STRING);
+            $sheet->fromArray(array_slice($row, 1), null, 'B'.$rowNumber);
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'belt-bfold-import-');
+        (new XlsxWriter($spreadsheet))->save($path);
+        $contents = file_get_contents($path);
+        unlink($path);
+
+        return UploadedFile::fake()->createWithContent('machines.xlsx', $contents);
     }
 
     public function test_dashboard_shows_future_start_date_and_guest_cannot_open_inspections(): void
@@ -206,6 +239,107 @@ class BeltLlBfoldInspectionTest extends TestCase
                 unlink($path);
             }
         }
+    }
+
+    public function test_admin_can_export_pm_cb_machine_master_as_xlsx_preserving_machine_numbers_as_text(): void
+    {
+        $admin = $this->user(RoleName::Administrator->value);
+        $machine = $this->machine('001');
+        $machine->update([
+            'machine_type' => 'BFOLD',
+            'belt_used' => '480H GB',
+            'tension_unit' => 'Hz',
+            'tension_390h' => 12.5,
+        ]);
+
+        $this->actingAs($this->user())
+            ->get(route('reliability.belt-ll-bfold.master-data.machines.export'))
+            ->assertForbidden();
+
+        $response = $this->actingAs($admin)
+            ->get(route('reliability.belt-ll-bfold.master-data.machines.export'))
+            ->assertOk();
+
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
+
+        $path = tempnam(sys_get_temp_dir(), 'belt-bfold-export-');
+        try {
+            file_put_contents($path, $response->streamedContent());
+            $sheet = (new Xlsx)->load($path)->getActiveSheet();
+            $this->assertSame('001', $sheet->getCell('A2')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A2')->getDataType());
+            $this->assertSame('BFOLD', $sheet->getCell('B2')->getValue());
+            $this->assertEquals(12.5, $sheet->getCell('E2')->getValue());
+        } finally {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_admin_can_preview_and_confirm_machine_imports_that_create_or_update_master_rows(): void
+    {
+        $admin = $this->user(RoleName::Administrator->value);
+        $existing = $this->machine('CB-IMPORT-1');
+        $existing->update(['machine_type' => 'Old Type']);
+        $url = route('reliability.master-data.index', ['tab' => 'belt-bfold']);
+        $upload = $this->machineWorkbookUpload([
+            ['CB-IMPORT-1', 'Updated Type', '390H', 'Hz', 12.5, null, null, null],
+            ['CB-IMPORT-2', 'BFOLD', '480H LL', 'Hz', null, 20, null, 25.5],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('reliability.belt-ll-bfold.master-data.machines.import.preview'), ['file' => $upload])
+            ->assertRedirect($url)
+            ->assertSessionHas('belt_bfold_machine_import_preview');
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('Preview Import Master Mesin')
+            ->assertSee('PERBARUI')
+            ->assertSee('TAMBAH');
+
+        $this->post(route('reliability.belt-ll-bfold.master-data.machines.import.confirm'))
+            ->assertRedirect($url)
+            ->assertSessionHas('status', 'Import mesin PM C&B selesai: 1 ditambahkan, 1 diperbarui.');
+
+        $this->assertSame('Updated Type', $existing->fresh()->machine_type);
+        $this->assertEquals(12.5, $existing->fresh()->tension_390h);
+        $this->assertDatabaseHas('belt_ll_bfold_machines', [
+            'machine_no' => 'CB-IMPORT-2',
+            'machine_type' => 'BFOLD',
+            'tension_1400xpz' => 20,
+            'tension_480h_ll' => 25.5,
+        ]);
+        $this->assertDatabaseMissing('machines', ['machine_no' => 'CB-IMPORT-2']);
+    }
+
+    public function test_machine_import_preview_blocks_duplicate_rows_and_invalid_tension_values(): void
+    {
+        $admin = $this->user(RoleName::Administrator->value);
+        $url = route('reliability.master-data.index', ['tab' => 'belt-bfold']);
+        $upload = $this->machineWorkbookUpload([
+            ['CB-DUP', 'BFOLD', '', '', null, null, null, null],
+            ['cb-dup', 'BFOLD', '', '', -1, null, null, null],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('reliability.belt-ll-bfold.master-data.machines.import.preview'), ['file' => $upload])
+            ->assertRedirect($url);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('Duplikat No. Mesin')
+            ->assertSee('harus angka nol atau lebih');
+
+        $this->post(route('reliability.belt-ll-bfold.master-data.machines.import.confirm'))
+            ->assertRedirect($url)
+            ->assertSessionHasErrors('file');
+
+        $this->assertDatabaseMissing('belt_ll_bfold_machines', ['machine_no' => 'CB-DUP']);
     }
 
     public function test_admin_master_data_is_scoped_to_reliability_and_master_changes_do_not_rewrite_cycle_snapshots(): void

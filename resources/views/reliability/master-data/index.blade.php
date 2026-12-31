@@ -462,6 +462,7 @@
             @include('reliability.belt-ll-bfold._master-data', [
                 'machines' => $beltLlBfoldMachines,
                 'items' => $beltLlBfoldItems,
+                'machineImportPreview' => $beltLlBfoldMachineImportPreview,
             ])
         @endif
     </div>

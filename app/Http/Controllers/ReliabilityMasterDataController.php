@@ -87,6 +87,9 @@ class ReliabilityMasterDataController extends Controller
             'beltLlBfoldItems' => $tab === 'belt-bfold'
                 ? BeltLlBfoldInspectionItem::query()->orderBy('sort_order')->orderBy('id')->get()
                 : collect(),
+            'beltLlBfoldMachineImportPreview' => $tab === 'belt-bfold'
+                ? $request->session()->get('belt_bfold_machine_import_preview', [])
+                : [],
         ]);
     }
 
